@@ -773,6 +773,10 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
         <div id="scanLines"></div>
 
         <button class="submit" id="btnCommandePrete" style="background:#0891b2;display:none;">✅ Commande prête — attendre le client</button>
+        <label id="lblSurSite" style="display:none;align-items:center;gap:10px;background:#eff6ff;border:2px solid #93c5fd;border-radius:10px;padding:12px 14px;margin:14px 0 4px;font-size:14px;font-weight:700;color:#1e3a8a;cursor:pointer">
+          <input type="checkbox" id="chkSurSite" style="width:22px;height:22px;flex-shrink:0">
+          <span>🚚 Livraison sur site<br><span style="font-weight:500;font-size:12px;color:#475569">Le client signe sur la tablette à la livraison — le bon signé vaut BL signé (envoyé avec la facture).</span></span>
+        </label>
         <button class="submit" id="btnCloturer" style="background:var(--navy);">📦 Terminer la livraison</button>
         <button class="secondary" id="btnCloturePartielle" style="margin-top:10px;display:none;">Clôturer — reste à livrer</button>
         <button class="secondary" id="btnMettreAttente" style="margin-top:10px;display:none;border-color:#d97706;color:#b45309;">⏸ Mettre en attente (enregistrer sans clôturer)</button>
@@ -1607,6 +1611,8 @@ function _renderSessionsBase() {
           + '<div style="font-size:12px;color:#6b7280;margin-top:2px">' + (s.Client || '') + ' · ' + vendeur + '</div>'
           + '</div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
+          + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
+          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>' : '')
           + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
@@ -1624,6 +1630,8 @@ function _renderSessionsBase() {
           + '<div><div style="font-weight:700;font-size:14px">' + docIcon(s.Numero_BL) + ' ' + s.Numero_BL + '</div>'
           + '<div style="font-size:12px;color:#6b7280;margin-top:2px">' + (s.Client || '') + ' · ' + vendeur + '</div></div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
+          + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
+          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>' : '')
           + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
@@ -1920,7 +1928,8 @@ function buildSession(s){
     statut: choiceValue(s.Statut),
     blRacine: s.BL_Racine || '',
     origine: choiceValue(s.Origine) || '',
-    contact: s.Contact_Client || ''
+    contact: s.Contact_Client || '',
+    surSite: boolValue(s.Livraison_Site)
   };
 }
 
@@ -2119,11 +2128,27 @@ function renderScanPicker(list){
   });
 }
 
+function majCaseSurSite(){
+  const lb = document.getElementById('lblSurSite'), ch = document.getElementById('chkSurSite');
+  if (!lb || !ch) return;
+  const ok = activeSession && estTypeLivraison(activeSession.type) && !String(activeSession.numero || '').toUpperCase().startsWith('PREP-BC-');
+  lb.style.display = ok ? 'flex' : 'none';
+  ch.checked = !!(activeSession && activeSession.surSite);
+  lb.style.background = ch.checked ? '#dbeafe' : '#eff6ff';
+}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'chkSurSite' && activeSession) {
+    activeSession.surSite = e.target.checked;
+    if (typeof _sigCourante !== 'undefined' && _sigCourante && String(_sigCourante.sid) === String(activeSession.id)) _sigCourante = null; // re-signer avec le bon motif
+    majCaseSurSite();
+  }
+});
 function startSession(sess){
   if (typeof _sigCourante !== 'undefined' && _sigCourante && String(_sigCourante.sid) !== String(sess.id)) _sigCourante = null;
   _draftSuspendu = true; // pas de sauvegarde tant que les lignes ne sont pas rechargées
   activeSession = sess;
   activeLines = [];
+  majCaseSurSite();
   document.getElementById('scanSessionNumero').textContent = sess.numero;
   const badge = document.getElementById('scanSessionBadge');
   const isLiv = estTypeLivraison(sess.type);
@@ -3115,7 +3140,7 @@ function verifierLivraisonPrete(id){
 // inutile, surtout dans le rush. On revérifie quand même Nb_Ecarts au moment
 // du clic (pas seulement à l'affichage) avant de clôturer directement,
 // jamais en aveugle sur une préparation incomplète.
-function prendreEnChargeEtLivrer(id, numero){
+function prendreEnChargeEtLivrer(id, numero, surSite){
   if (String(numero || '').toUpperCase().startsWith('PREP-BC-')) { showToast('BL pas encore émis — impossible de livrer cette préparation.'); return; }
   const sess = sessionsCache.find(s => s.ID === id);
   if (!sess) { showToast('Session introuvable — actualise la liste.'); return; }
@@ -3123,11 +3148,14 @@ function prendreEnChargeEtLivrer(id, numero){
     showToast('Écart détecté — utilise « Vérifier & terminer » pour ce BL.');
     return;
   }
-  if (!confirm('Confirmer que le client prend l\'intégralité de la commande ' + numero + ' telle que préparée ?')) return;
+  if (!confirm(surSite
+    ? 'Livraison SUR SITE de la commande ' + numero + ' : le client va signer sur la tablette pour l\'intégralité de la commande telle que préparée. Continuer ?'
+    : 'Confirmer que le client prend l\'intégralité de la commande ' + numero + ' telle que préparée ?')) return;
 
   const extra = {};
   if (choiceValue(sess.Magasinier) !== selectedMagasinier) extra.Repris_Par = selectedMagasinier;
   const sessB = buildSession(sess);
+  if (surSite) sessB.surSite = true;
   if (exigerSignature(sessB, natureBon(sessB, 'normale', []), () => prendreEnChargeEtLivrerSigne(id, numero, sessB, extra))) return;
   prendreEnChargeEtLivrerSigne(id, numero, sessB, extra);
 }
@@ -3579,6 +3607,11 @@ updateConnBanner();
     </div>
     <label style="font-size:13px;font-weight:600;display:block;margin:12px 0 6px">Réserves du client <span style="font-weight:400;color:#6b7280">(casse, manquant… — sinon laisser vide)</span></label>
     <textarea id="sigReserves" rows="2" placeholder="Aucune réserve" style="width:100%;padding:9px 12px;border:1.5px solid #dde3ee;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;resize:vertical"></textarea>
+    <div id="sigLieuBloc" style="display:none">
+      <label style="font-size:13px;font-weight:600;display:block;margin:12px 0 6px">Lieu de livraison <span style="font-weight:400;color:#6b7280">(chantier, adresse — facultatif)</span></label>
+      <input type="text" id="sigLieu" placeholder="Ex : chantier AFL43, Capesterre" style="width:100%;padding:10px 12px;border:1.5px solid #dde3ee;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box">
+      <div id="sigGpsInfo" style="font-size:11.5px;color:#6b7280;margin-top:5px"></div>
+    </div>
     <p id="sigMsg" style="font-size:12.5px;color:#dc2626;margin:8px 0 0;display:none"></p>
     <div style="display:flex;gap:10px;margin-top:14px">
       <button id="sigClear" type="button" style="flex:1;padding:12px;border-radius:8px;border:1.5px solid #dde3ee;background:#fff;font-weight:600;cursor:pointer;font-family:inherit;font-size:13.5px">Effacer</button>
@@ -3659,14 +3692,29 @@ document.getElementById('sigValidate').addEventListener('click', () => {
   elSigOverlay.style.display = 'none';
   sigCallback = null;
   const reserves = (document.getElementById('sigReserves').value || '').trim();
-  if (cb) cb({ signature: dataUrl, nom: nom, reserves: reserves });
+  const lieu = (document.getElementById('sigLieu').value || '').trim();
+  if (cb) cb({ signature: dataUrl, nom: nom, reserves: reserves, lieu: lieu, gps: _sigGps });
 });
 
 // demanderSignature(numeroBL, nomParDefaut, callback) — ouvre l'overlay ;
 // callback({signature, nom}) n'est appelé qu'une fois la signature validée.
 // Si la personne annule, callback n'est jamais appelé — la clôture n'a pas lieu.
+var _sigSurSite = false, _sigGps = null;
 function demanderSignature(numeroBL, nomParDefaut, callback){
-  elSigBlLabel.textContent = 'BL / FC ' + numeroBL;
+  elSigBlLabel.textContent = 'BL / FC ' + numeroBL + (_sigSurSite ? ' — 🚚 livraison sur site' : '');
+  document.getElementById('sigLieuBloc').style.display = _sigSurSite ? 'block' : 'none';
+  document.getElementById('sigLieu').value = '';
+  _sigGps = null;
+  const gi = document.getElementById('sigGpsInfo'); gi.textContent = '';
+  // Sur site : position GPS de la tablette au moment de la signature (preuve en cas de litige).
+  // Facultatif : si refusé ou indisponible, la signature se fait quand même.
+  if (_sigSurSite && navigator.geolocation) {
+    gi.textContent = '📍 Recherche de la position…';
+    navigator.geolocation.getCurrentPosition(
+      p => { _sigGps = { lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), prec: Math.round(p.coords.accuracy) }; gi.textContent = '📍 Position enregistrée (± ' + _sigGps.prec + ' m)'; },
+      () => { gi.textContent = '📍 Position non disponible (sans importance)'; },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
   elSigNom.value = nomParDefaut || '';
   document.getElementById('sigReserves').value = '';
   elSigMsg.style.display = 'none';
@@ -3702,6 +3750,7 @@ function natureBon(sess, kind, lignes){
   if (kind === 'partielle') return 'partielle';
   if ((lignes || []).some(l => (Number(l.scannee) || 0) < (Number(l.attendue) || 0))) return 'ecart';
   if (sess && String(sess.blRacine || '').trim()) return 'solde';
+  if (sess && sess.surSite) return 'site';
   return '';
 }
 function signatureRequise(sess, nature){
@@ -3712,6 +3761,7 @@ function signaturePour(sid){ return _sigCourante && String(_sigCourante.sid) ===
 // Signature manquante → ouvre l'écran et renvoie true (l'appelant s'arrête ; relancer() est rappelé après signature)
 function exigerSignature(sess, nature, relancer){
   if (!signatureRequise(sess, nature) || signaturePour(sess.id)) return false;
+  _sigSurSite = !!sess.surSite;
   demanderSignature(sess.numero, sess.contact || '', sig => {
     _sigCourante = Object.assign({ sid: sess.id, t: new Date().toISOString() }, sig);
     relancer();
@@ -3725,6 +3775,7 @@ function bonSnapshot(sess, lignes, kind, extra){
   return {
     sid: sess.id, numero: String(sess.numero || ''), client: sess.client || '', vendeur: sess.vendeur || '',
     magasinier: sess.magasinier || selectedMagasinier || '', reprisPar: (extra && extra.Repris_Par) || '', kind: kind, nature: nature || 'partielle', contact: sess.contact || '', blRacine: sess.blRacine || '',
+    surSite: !!sess.surSite, lieu: sig.lieu || '', gps: sig.gps || null,
     lignes: (lignes || []).map(l => ({ ref: l.reference || '', des: l.designation || '', att: Number(l.attendue) || 0, liv: Number(l.scannee) || 0 })),
     nom: sig.nom, reserves: sig.reserves || '', png: sig.signature, tSign: sig.t,
     appareil: (navigator.userAgent || '').replace(/\s+/g, ' ').slice(0, 160)
@@ -3831,6 +3882,7 @@ async function bonPdf(s){
   const typeLiv = s.kind === 'partielle' ? 'Livraison partielle - le reste fera l\'objet d\'un nouveau BL'
     : reste > 0 ? 'Livraison avec écart - BL soldé sans le reste'
     : s.nature === 'solde' ? 'Livraison du solde - le BL ' + ((H_ && H_.racine) || s.blRacine || '') + ' est entièrement livré'
+    : s.nature === 'site' ? 'Livraison complète sur site'
     : surplus ? 'Livraison avec écart - quantité livrée supérieure au BL' : 'Livraison complète';
   const vend = s.vendeur ? ((VENDEUR_CODES[s.vendeur] ? VENDEUR_CODES[s.vendeur] + ' - ' : '') + s.vendeur) : '';
   // Colonnes du tableau
@@ -3848,7 +3900,7 @@ async function bonPdf(s){
     ligneH(M, W - M, H - 80, 1.5);
     // Cadre BON DE LIVRAISON
     cadre(M, H - 98, 262, 118, 9);
-    const t = s.nature === 'solde' ? 'BON DE LIVRAISON - SOLDE' : s.nature === 'ecart' ? 'BON DE LIVRAISON - ÉCART' : 'BON DE LIVRAISON PARTIELLE';
+    const t = s.nature === 'site' ? 'BON DE LIVRAISON - SUR SITE' : s.nature === 'solde' ? 'BON DE LIVRAISON - SOLDE' : s.nature === 'ecart' ? 'BON DE LIVRAISON - ÉCART' : 'BON DE LIVRAISON PARTIELLE';
     const tz = t.length > 20 ? 12 : 14;
     txt(t, M + 131 - larg(t, fB, tz) / 2, H - 117, tz, fB);
     ligneH(M, M + 262, H - 124);
@@ -3859,10 +3911,12 @@ async function bonPdf(s){
     champ('Vendeur', vend);
     champ('Magasinier', s.magasinier + (s.reprisPar && s.reprisPar !== s.magasinier ? ' (repris par ' + s.reprisPar + ')' : ''));
     if (s.blRacine) champ('Suite du BL', s.blRacine);
+    if (s.surSite) champ('Livré sur', s.lieu || 'site du client');
     // Client
     txt(coupe(s.client || '', fCB, 11, W - M - 330), 330, H - 150, 11, fCB);
     if (s.contact) txt(coupe('Contact : ' + s.contact, fC, 9.5, W - M - 330), 330, H - 165, 9.5, fC);
-    txt('Ce bon atteste uniquement les quantités remises ce jour au magasin. Il complète le BL ' + ((H_ && H_.racine) || s.blRacine || s.numero) + ' signé au comptoir, qui reste le document de référence.', M, H - 254, 7.5, fR, GRIS);
+    if (s.surSite) txt('Livraison sur site : bon signé par le client à la réception de la marchandise. Ce document vaut BL signé.', M, H - 254, 7.5, fR, GRIS);
+    else txt('Ce bon atteste uniquement les quantités remises ce jour au magasin. Il complète le BL ' + ((H_ && H_.racine) || s.blRacine || s.numero) + ' signé au comptoir, qui reste le document de référence.', M, H - 254, 7.5, fR, GRIS);
     txt('Type :', M, H - 240, 9.5, fB);
     txt(typeLiv, M + 36, H - 240, 9.5, fC, s.kind === 'partielle' || reste > 0 || surplus ? ORANGE : NOIR);
   };
@@ -3942,7 +3996,7 @@ async function bonPdf(s){
     page.drawImage(sigImg, { x: M + 215, y: zt - zh + 8, width: sigImg.width * k, height: sigImg.height * k });
     const xs = M + 425;
     txt('Nom : ' + coupe(s.nom, fB, 8.5, W - M - xs - 30), xs, zt - 40, 8.5, fB);
-    txt('Motif : Réception marchandise', xs, zt - 54, 7.5, fR);
+    txt('Motif : ' + (s.surSite ? 'Réception sur site' : 'Réception marchandise'), xs, zt - 54, 7.5, fR);
     txt('Date : ' + _gpTexte(s.tSign).replace(' à ', ' '), xs, zt - 66, 7.5, fR);
     txt('(UTC-04:00)', xs, zt - 76, 7.5, fR);
   });
@@ -3955,7 +4009,7 @@ async function bonPdf(s){
     pg.drawText(_winAnsi(t2), { x: M, y: 38, size: 6.3, font: fR, color: NOIR });
     pg.drawLine({ start: { x: M, y: 32 }, end: { x: W - M, y: 32 }, thickness: 0.8, color: NOIR });
     pg.drawText(_winAnsi('Bon signé sur le Portail Scan - session ' + s.sid + ' - empreinte SHA-256 : ' + (empreinte || 'n/d')), { x: M, y: 22, size: 6, font: fR, color: GRIS });
-    pg.drawText(_winAnsi('Appareil : ' + s.appareil.slice(0, 130)), { x: M, y: 14, size: 5.5, font: fR, color: GRIS });
+    pg.drawText(_winAnsi((s.gps ? 'Position GPS à la signature : ' + s.gps.lat + ', ' + s.gps.lon + ' (± ' + s.gps.prec + ' m) - ' : '') + 'Appareil : ' + s.appareil.slice(0, s.gps ? 90 : 130)), { x: M, y: 14, size: 5.5, font: fR, color: GRIS });
     const pt = 'Page ' + (n + 1) + '/' + pages.length;
     pg.drawText(pt, { x: W - M - fR.widthOfTextAtSize(pt, 7), y: 22, size: 7, font: fR, color: GRIS });
   });
@@ -3966,7 +4020,13 @@ function _b64(bytes){
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
+// Sur site, pas de signature au comptoir : ce bon est LE BL signé (dashboard, demande BC)
+// et la 1re livraison d'un BL part aussi dans Réseaux Plus/BL_Signés (RXP<n°>.pdf → Docuware).
+function bonCopieDocuware(s){
+  return !!(s.surSite && !String(s.blRacine || '').trim() && /^\d{4,}$/.test(String(s.numero || '').trim()));
+}
 function bonNomFichier(s){
+  if (s.surSite) return 'BL_signe_' + String(s.numero || s.sid).replace(/[^\w-]/g, '') + '_' + _gpDate(s.tSign, true) + '.pdf';
   return 'Bon_livraison_' + (s.nature || 'partielle') + '_' + String(s.numero || s.sid).replace(/[^\w-]/g, '') + '_' + _gpDate(s.tSign, true) + '.pdf';
 }
 // Envoie les bons en attente, un par un (pas de keepalive : le corps dépasse 64 Ko)
@@ -3982,7 +4042,8 @@ async function bonVider(){
       try {
         const b64 = _b64(await bonPdf(s));
         await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ ID_Session: parseInt(s.sid, 10), Fichier_Nom: bonNomFichier(s), Fichier_B64: b64, Signataire: s.nom || '', Reserves: s.reserves || '', _token: CONFIG.TOKEN }) });
+          body: JSON.stringify({ ID_Session: parseInt(s.sid, 10), Fichier_Nom: bonNomFichier(s), Fichier_B64: b64, Signataire: s.nom || '', Reserves: s.reserves || '',
+            Copie_BL_Signes: bonCopieDocuware(s), Nom_BL_Signes: bonCopieDocuware(s) ? 'RXP' + String(s.numero).trim() + '.pdf' : '', _token: CONFIG.TOKEN }) });
         bonFileEcrire(bonFileLire().filter(x => !(String(x.sid) === String(s.sid) && x.tSign === s.tSign)));
         showToast('✍️ Bon de livraison signé envoyé — BL ' + s.numero);
       } catch (e) {
