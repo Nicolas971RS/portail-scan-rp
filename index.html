@@ -1612,8 +1612,6 @@ function _renderSessionsBase() {
           + '</div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
           + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
-          + '<button onclick="' + (complet ? 'prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)' : 'verifierLivraisonPrete(' + s.ID + ',true)') + '" title="' + (complet ? 'Préparation complète : le client signe tout de suite' : 'Préparation à vérifier : ouvre le BL avec « Livraison sur site » cochée') + '" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>'
-          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
           + '</div>';
@@ -1631,8 +1629,6 @@ function _renderSessionsBase() {
           + '<div style="font-size:12px;color:#6b7280;margin-top:2px">' + (s.Client || '') + ' · ' + vendeur + '</div></div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
           + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
-          + '<button onclick="' + (complet ? 'prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)' : 'verifierLivraisonPrete(' + s.ID + ',true)') + '" title="' + (complet ? 'Préparation complète : le client signe tout de suite' : 'Préparation à vérifier : ouvre le BL avec « Livraison sur site » cochée') + '" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>'
-          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
           + '</div>';
