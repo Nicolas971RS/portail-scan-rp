@@ -1612,7 +1612,7 @@ function _renderSessionsBase() {
           + '</div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
           + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
-          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>' : '')
+          + '<button onclick="' + (complet ? 'prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)' : 'verifierLivraisonPrete(' + s.ID + ',true)') + '" title="' + (complet ? 'Préparation complète : le client signe tout de suite' : 'Préparation à vérifier : ouvre le BL avec « Livraison sur site » cochée') + '" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>'
           + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
@@ -1631,7 +1631,7 @@ function _renderSessionsBase() {
           + '<div style="font-size:12px;color:#6b7280;margin-top:2px">' + (s.Client || '') + ' · ' + vendeur + '</div></div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
           + (boolValue(s.Livraison_Site) ? '<span style="align-self:center;font-size:11.5px;font-weight:700;color:#1e3a8a;background:#dbeafe;border-radius:6px;padding:3px 8px">🚚 Sur site</span>' : '')
-          + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>' : '')
+          + '<button onclick="' + (complet ? 'prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\',true)' : 'verifierLivraisonPrete(' + s.ID + ',true)') + '" title="' + (complet ? 'Préparation complète : le client signe tout de suite' : 'Préparation à vérifier : ouvre le BL avec « Livraison sur site » cochée') + '" style="background:#1e3a8a;color:#fff;border:2px solid #1e3a8a;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">✍️ Livrer sur site</button>'
           + (complet ? '<button onclick="prendreEnChargeEtLivrer(' + s.ID + ',\'' + s.Numero_BL + '\')" style="background:#fff;color:#2e7d32;border:2px solid #2e7d32;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🚚 Prendre en charge et livrer</button>' : '')
           + '<button onclick="verifierLivraisonPrete(' + s.ID + ')" style="background:#2e7d32;color:white;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer">📦 Vérifier & terminer</button>'
           + '</div>'
@@ -3127,11 +3127,14 @@ elBtnCommandePrete.addEventListener('click', () => {
 // générer automatiquement un nouveau BL sur le reste) pour que n'importe quel
 // magasinier — pas forcément celui qui a préparé — puisse confirmer ce qui est
 // réellement sorti avant de finaliser.
-function verifierLivraisonPrete(id){
+function verifierLivraisonPrete(id, surSite){
   const sess = sessionsCache.find(s => s.ID === id);
   if (!sess) { showToast('Session introuvable — actualise la liste.'); return; }
   goToTab('scan');
-  startSession(buildSession(sess));
+  const sb = buildSession(sess);
+  if (surSite) sb.surSite = true; // « Livrer sur site » sur une préparation à vérifier : case 🚚 déjà cochée
+  startSession(sb);
+  if (surSite) showToast('🚚 Livraison sur site : vérifie les articles puis « Terminer la livraison » — le client signera');
 }
 
 // ── Raccourci rapide pour une préparation déjà complète (0 écart constaté à
