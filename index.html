@@ -123,7 +123,9 @@ nav.tabs button .soon{
 main{
   flex:1;
   display:flex;
-  justify-content:center;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
   padding:24px 16px 48px;
 }
 .view{display:none;width:100%;max-width:460px;}
@@ -563,6 +565,7 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
     <button data-view="scan">Scanner <span id="tabBadgeScan" style="display:none"></span></button>
   </nav>
   <main>
+    <div id="magAnnonces" style="width:100%;max-width:460px"></div>
     <section id="view-emission" class="view active">
       <div class="card">
 
@@ -3335,6 +3338,7 @@ var _clotureValidee = false, _partielleValidee = false;
 // est scanné pour un AUTRE client.
 let msgType = 'cote', msgDemande = 'Fabrice';
 let resActives = [];
+let magMessages = [];
 const _resN = v => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '');
 const _jourLocal = (d) => { const x = d || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 function _resExpiree(a){ const e = a.Expire_Le; return !!e && String(e).slice(0, 10) < _jourLocal(); }
@@ -3343,7 +3347,11 @@ function resCharger(){
   fetch(CONFIG.FLOWS.LISTE_ANNONCES).then(r => r.json()).then(data => {
     const raw = Array.isArray(data) ? data : (data.value || []);
     resActives = raw.filter(a => _resN(a.Article) && !_resExpiree(a));
+    // Messages affichés en tête du portail : mises de côté + infos destinées au magasin
+    // (Destinataires = Tous, ou écrites depuis le Scan). Les anciennes annonces sans date de fin restent côté vendeurs.
+    magMessages = raw.filter(a => a.Expire_Le && !_resExpiree(a) && (_resN(a.Article) || a.Destinataires === 'Tous' || a.Source === 'Magasin'));
     try { resBandeau(); } catch(e){}
+    try { magAfficher(); } catch(e){}
   }).catch(() => {});
 }
 function _memeClient(a, b){
@@ -3374,6 +3382,39 @@ function resBandeau(){
       + (c.res.Demande_Par ? ' (demandé par ' + esc(c.res.Demande_Par) + ')' : '') + (c.res.Expire_Le ? ' jusqu\'au ' + dt(c.res.Expire_Le) : '')).join('<br>')
     + '<div style="font-size:12.5px;margin-top:4px">Vérifie avec le bureau avant de donner ces articles.</div>';
 }
+
+// Bloc permanent en haut du portail (toutes les vues)
+function magAfficher(){
+  const host = document.getElementById('magAnnonces');
+  if (!host) return;
+  if (!magMessages.length){ host.innerHTML = ''; return; }
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const dt = v => v ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) : '';
+  const ouvert = localStorage.getItem('rp_mag_ferme') !== String(magMessages.length) + '|' + (magMessages[0].ID || magMessages[0].Message || '');
+  const cartes = magMessages.map(a => {
+    const cote = !!_resN(a.Article);
+    const de = (a.Auteur || '?') + (a.Source === 'Magasin' ? ' (magasin)' : '');
+    const texte = cote
+      ? '<b>NE PAS DONNER — ' + esc(a.Qte) + ' × <span style="font-family:monospace">' + esc(a.Article) + '</span></b> ' + esc(a.Designation || '')
+        + '<br>réservé pour <b>' + esc(a.Client_Reserve || '?') + '</b>' + (a.Demande_Par ? ' (demandé par ' + esc(a.Demande_Par) + ')' : '')
+      : esc(a.Message || '');
+    return '<div style="background:' + (cote ? '#f3e8ff;border:2px solid #7c3aed;color:#4c1d95' : '#fff8e1;border:2px solid #f59e0b;color:#78350f') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.4">'
+      + '<span style="font-size:17px;margin-right:4px">' + (cote ? '📦' : '📌') + '</span>' + texte
+      + '<div style="font-size:12px;opacity:.8;margin-top:3px">— ' + esc(de) + ' · jusqu\'au ' + dt(a.Expire_Le) + '</div></div>';
+  }).join('');
+  host.innerHTML = '<div style="margin:10px 0 4px">'
+    + '<button type="button" id="magToggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#0e2d57;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:800;cursor:pointer">'
+    + '<span>📢 Messages du bureau (' + magMessages.length + ')</span><span>' + (ouvert ? '▲ masquer' : '▼ voir') + '</span></button>'
+    + '<div style="margin-top:8px;display:' + (ouvert ? 'block' : 'none') + '">' + cartes + '</div></div>';
+  document.getElementById('magToggle').onclick = () => {
+    const cle = String(magMessages.length) + '|' + (magMessages[0].ID || magMessages[0].Message || '');
+    if (ouvert) localStorage.setItem('rp_mag_ferme', cle); else localStorage.removeItem('rp_mag_ferme');
+    magAfficher();
+  };
+}
+// Chargement au démarrage puis toutes les 2 minutes
+resCharger();
+setInterval(resCharger, 120000);
 
 (function msgInit(){
   const elForm = document.getElementById('msgForm');
