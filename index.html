@@ -712,6 +712,57 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
         </div>
       </div>
 
+      <!-- Message pour les vendeurs : info ou mise de côté → bandeau d'annonces du dashboard -->
+      <div class="card" id="cardMsgBureau" style="display:none;margin-bottom:16px;background:#fff8e1;border:1.5px solid #f59e0b">
+        <button type="button" id="btnToggleMsg" style="width:100%;background:none;border:none;text-align:left;cursor:pointer;padding:0">
+          <div style="font-weight:700;font-size:14px;color:#92400e">📌 Message pour les vendeurs</div>
+          <div style="font-size:12.5px;color:#78350f;margin-top:2px">Fabrice t'a demandé de mettre quelque chose de côté ? Préviens les vendeurs ici, ils le verront sur leur écran.</div>
+        </button>
+        <div id="msgForm" style="display:none;margin-top:12px">
+          <div class="pill-group" id="msgTypeGroup" style="margin-bottom:12px">
+            <div class="pill selected" data-msgtype="cote">📦 Mise de côté</div>
+            <div class="pill" data-msgtype="info">💬 Autre info</div>
+          </div>
+          <div id="msgCoteFields">
+            <div class="field" style="margin-bottom:10px">
+              <label style="font-size:12.5px">Référence de l'article <span class="req">*</span></label>
+              <input type="text" id="msgArticle" autocomplete="off" autocapitalize="characters" placeholder="Ex : 140Y025">
+              <div id="msgArticleInfo" style="font-size:12.5px;margin-top:4px;color:#6b7280"></div>
+            </div>
+            <div class="field" style="margin-bottom:10px">
+              <label style="font-size:12.5px">Quantité mise de côté <span class="req">*</span></label>
+              <input type="text" id="msgQte" inputmode="decimal" autocomplete="off" placeholder="Ex : 10">
+            </div>
+            <div class="field" style="margin-bottom:10px">
+              <label style="font-size:12.5px">Pour quel client ? <span class="req">*</span></label>
+              <div class="autocomplete">
+                <input type="text" id="msgClient" autocomplete="off" placeholder="Nom du client...">
+                <div class="ac-results" id="msgAcResults"></div>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:10px">
+              <label style="font-size:12.5px">Demandé par <span class="req">*</span></label>
+              <div class="pill-group" id="msgDemandeGroup">
+                <div class="pill selected" data-msgdemande="Fabrice">Fabrice</div>
+                <div class="pill" data-msgdemande="Fred">Fred</div>
+                <div class="pill" data-msgdemande="Fritz">Fritz</div>
+                <div class="pill" data-msgdemande="Nicolas">Nicolas</div>
+              </div>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px">
+            <label style="font-size:12.5px" id="msgTexteLabel">Précision (facultatif)</label>
+            <textarea id="msgTexte" rows="3" style="width:100%;font-size:14px;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box" placeholder="Ex : le client passe les chercher vendredi"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:12px">
+            <label style="font-size:12.5px">Afficher jusqu'au <span class="req">*</span></label>
+            <input type="date" id="msgJusquau" style="width:100%;box-sizing:border-box;font-size:15px;padding:10px 12px;border:1.5px solid #d6dbe6;border-radius:10px;background:#fff">
+          </div>
+          <div id="msgError" style="display:none;background:#fff;border:1px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:10px"></div>
+          <button type="button" id="btnEnvoyerMsg" style="width:100%;background:#b45309;color:white;border:none;border-radius:8px;padding:12px 18px;font-size:13.5px;font-weight:700;cursor:pointer">📌 Envoyer aux vendeurs</button>
+        </div>
+      </div>
+
       <div class="list-header">
         <span id="listCount"></span>
         <button class="refresh-btn" id="btnRefresh" title="Rafraîchir">
@@ -822,6 +873,9 @@ const CONFIG = {
     // Bon de livraison signé (PDF joint à la session) — vide = signature non demandée
     SIGNATURE_LIVRAISON: "https://defaultd441528bbc7746368d248ac9d38aed.63.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/21/workflows/de329fe41b22459d8b58b50e22261240/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=VxkIO1pF_zBPdcjXx17kIYDrdRUof3mwwFoe27bEUSg",
     CREER_PREVENANCE: "",
+    // Messages pour les vendeurs (bandeau d'annonces du dashboard) — vides = carte masquée / pas d'alerte
+    CREER_ANNONCE: "",
+    LISTE_ANNONCES: "",
     RECEPTION_SESSION: "https://defaultd441528bbc7746368d248ac9d38aed.63.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/15/workflows/ec66f25c14c94e53973ce0b20aae9156/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=7oeE59Ct_VUSrvr3UruUMSHV2bX35iQbXRSCdeE6kwM"
   },
   TOKEN: "rp2026scan",
@@ -1169,6 +1223,8 @@ function selectMagasinier(name) {
   if (cardPrepLibre) cardPrepLibre.style.display = 'block';
   const cardHorsProc = document.getElementById('cardHorsProc');
   if (cardHorsProc) cardHorsProc.style.display = 'block';
+  const cardMsg = document.getElementById('cardMsgBureau');
+  if (cardMsg && CONFIG.FLOWS.CREER_ANNONCE) cardMsg.style.display = 'block';
   if (!clientsLoaded) loadClients();
   renderSessions();
 }
@@ -1978,6 +2034,7 @@ function stockChip(l){
 function loadCatalogue(){
   catalogueLoaded = true;
   depCharger();
+  resCharger();
   fetch(CONFIG.FLOWS.LISTE_CATALOGUE)
     .then(r => r.json())
     .then(data => {
@@ -2511,6 +2568,7 @@ function updateStats(){
     + '<div class="stat"><div class="num">' + units + '</div><div class="lbl">Unités</div></div>'
     + '<div class="stat' + (ecarts > 0 ? ' has-ecart' : '') + '"><div class="num">' + ecarts + '</div><div class="lbl">Écarts</div></div>';
   try { depBandeau(); } catch(e){}
+  try { resBandeau(); } catch(e){}
   draftSauver();
 }
 
@@ -3269,6 +3327,132 @@ function surlignerLignes(lignes){
   if (premier) premier.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 var _clotureValidee = false, _partielleValidee = false;
+
+// ═══ MESSAGES POUR LES VENDEURS (liste Annonces) ═══
+// Le magasinier envoie une info ou une mise de côté (flux CREER_ANNONCE) →
+// elle apparaît dans le bandeau d'annonces du Suivi BC. Les mises de côté
+// actives (flux LISTE_ANNONCES) déclenchent un bandeau violet si l'article
+// est scanné pour un AUTRE client.
+let msgType = 'cote', msgDemande = 'Fabrice';
+let resActives = [];
+const _resN = v => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '');
+const _jourLocal = (d) => { const x = d || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+function _resExpiree(a){ const e = a.Expire_Le; return !!e && String(e).slice(0, 10) < _jourLocal(); }
+function resCharger(){
+  if (!CONFIG.FLOWS.LISTE_ANNONCES) return;
+  fetch(CONFIG.FLOWS.LISTE_ANNONCES).then(r => r.json()).then(data => {
+    const raw = Array.isArray(data) ? data : (data.value || []);
+    resActives = raw.filter(a => _resN(a.Article) && !_resExpiree(a));
+    try { resBandeau(); } catch(e){}
+  }).catch(() => {});
+}
+function _memeClient(a, b){
+  const x = normalize(a).replace(/[^a-z0-9]/g, ''), y = normalize(b).replace(/[^a-z0-9]/g, '');
+  return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+}
+function resConflits(){
+  if (!resActives.length || !activeSession || !estTypeLivraison(activeSession.type)) return [];
+  const out = [];
+  activeLines.forEach(l => {
+    if (!(Number(l.scannee) > 0)) return;
+    const R = _resN(l.reference);
+    resActives.forEach(a => { if (_resN(a.Article) === R && !_memeClient(a.Client_Reserve, activeSession.client)) out.push({ ligne: l, res: a }); });
+  });
+  return out;
+}
+// Bandeau permanent (comme celui des embases) tant que l'article réservé est dans le BL
+function resBandeau(){
+  let el = document.getElementById('resBandeau');
+  const cf = resConflits();
+  if (!cf.length){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement('div'); el.id = 'resBandeau'; elScanLines.parentNode.insertBefore(el, elScanLines); }
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const dt = v => v ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) : '';
+  el.style.cssText = 'background:#f3e8ff;border:2px solid #7c3aed;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;color:#4c1d95;line-height:1.4';
+  el.innerHTML = '<div style="font-weight:900;margin-bottom:4px">📦 Article mis de côté pour un autre client</div>'
+    + cf.map(c => '• <b style="font-family:monospace">' + esc(c.ligne.reference) + '</b> : ' + esc(c.res.Qte != null ? c.res.Qte : '?') + ' réservé(s) pour <b>' + esc(c.res.Client_Reserve || '?') + '</b>'
+      + (c.res.Demande_Par ? ' (demandé par ' + esc(c.res.Demande_Par) + ')' : '') + (c.res.Expire_Le ? ' jusqu\'au ' + dt(c.res.Expire_Le) : '')).join('<br>')
+    + '<div style="font-size:12.5px;margin-top:4px">Vérifie avec le bureau avant de donner ces articles.</div>';
+}
+
+(function msgInit(){
+  const elForm = document.getElementById('msgForm');
+  if (!elForm) return;
+  const elArt = document.getElementById('msgArticle'), elInfo = document.getElementById('msgArticleInfo');
+  const elQte = document.getElementById('msgQte'), elCli = document.getElementById('msgClient'), elAc = document.getElementById('msgAcResults');
+  const elTxt = document.getElementById('msgTexte'), elJus = document.getElementById('msgJusquau'), elErr = document.getElementById('msgError');
+  const elBtn = document.getElementById('btnEnvoyerMsg');
+  const err = m => { elErr.innerHTML = m || ''; elErr.style.display = m ? 'block' : 'none'; };
+  const dans7j = () => { const d = new Date(); d.setDate(d.getDate() + 7); return _jourLocal(d); };
+  const majType = () => {
+    document.getElementById('msgCoteFields').style.display = msgType === 'cote' ? 'block' : 'none';
+    document.getElementById('msgTexteLabel').innerHTML = msgType === 'cote' ? 'Précision (facultatif)' : 'Message <span class="req">*</span>';
+    elTxt.placeholder = msgType === 'cote' ? 'Ex : le client passe les chercher vendredi' : 'Ex : livraison Soprefag reportée à lundi';
+    err('');
+  };
+  document.getElementById('btnToggleMsg').addEventListener('click', () => {
+    const open = elForm.style.display !== 'none';
+    elForm.style.display = open ? 'none' : 'block';
+    if (!open){ if (!clientsLoaded) loadClients(); if (!catalogueLoaded) loadCatalogue(); if (!elJus.value) elJus.value = dans7j(); }
+  });
+  document.querySelectorAll('.pill[data-msgtype]').forEach(p => p.addEventListener('click', () => {
+    document.querySelectorAll('.pill[data-msgtype]').forEach(x => x.classList.remove('selected'));
+    p.classList.add('selected'); msgType = p.dataset.msgtype; majType();
+  }));
+  document.querySelectorAll('.pill[data-msgdemande]').forEach(p => p.addEventListener('click', () => {
+    document.querySelectorAll('.pill[data-msgdemande]').forEach(x => x.classList.remove('selected'));
+    p.classList.add('selected'); msgDemande = p.dataset.msgdemande;
+  }));
+  elArt.addEventListener('input', () => {
+    err('');
+    const c = lookupCatalogue(elArt.value);
+    if (!elArt.value.trim()) { elInfo.textContent = ''; return; }
+    if (!c) { elInfo.innerHTML = '<span style="color:#b45309">Référence inconnue du catalogue — vérifie, ou envoie quand même</span>'; return; }
+    elInfo.innerHTML = '<span style="color:#166534;font-weight:700">✓ ' + String(c.designation || '').replace(/</g, '&lt;') + '</span>' + (c.stock != null ? ' · stock Image ' + fmtQ(c.stock) : '');
+  });
+  elCli.addEventListener('input', () => {
+    const q = normalize(elCli.value);
+    if (!q) { elAc.classList.remove('open'); return; }
+    const m = clientsCache.filter(c => normalize(c.nom).includes(q)).slice(0, 12);
+    if (!m.length) { elAc.classList.remove('open'); return; }
+    elAc.innerHTML = m.map(c => '<div class="ac-item" data-nom="' + c.nom.replace(/"/g, '&quot;') + '">' + c.nom.replace(/</g, '&lt;') + '</div>').join('');
+    elAc.classList.add('open');
+  });
+  elAc.addEventListener('click', e => { const it = e.target.closest('.ac-item'); if (!it) return; elCli.value = it.dataset.nom; elAc.classList.remove('open'); });
+  elBtn.addEventListener('click', () => {
+    if (!CONFIG.FLOWS.CREER_ANNONCE) { err('Envoi pas encore activé — préviens Nicolas.'); return; }
+    if (!selectedMagasinier) { err('Choisis d\'abord ton nom en haut.'); return; }
+    const jus = elJus.value;
+    if (!jus) { err('Choisis jusqu\'à quand afficher le message.'); return; }
+    if (jus < _jourLocal()) { err('La date est déjà passée.'); return; }
+    const note = elTxt.value.trim();
+    let payload;
+    if (msgType === 'cote'){
+      const ref = elArt.value.trim().toUpperCase(), qte = parseFloat(String(elQte.value).replace(',', '.')), cli = elCli.value.trim();
+      if (!ref) { err('Indique la référence de l\'article.'); return; }
+      if (!(qte > 0)) { err('Indique la quantité mise de côté.'); return; }
+      if (!cli) { err('Indique pour quel client.'); return; }
+      const c = lookupCatalogue(ref), des = c ? (c.designation || '') : '';
+      const msg = 'MISE DE CÔTÉ — ' + fmtQ(qte) + ' × ' + ref + (des ? ' ' + des : '') + ' pour ' + cli + ' (demandé par ' + msgDemande + ') — ne pas vendre' + (note ? '. ' + note : '');
+      payload = { Type_Annonce: 'Mise de côté', Message: msg, Article: ref, Designation: des, Qte: qte, Client_Reserve: cli, Demande_Par: msgDemande };
+    } else {
+      if (!note) { err('Écris le message.'); return; }
+      payload = { Type_Annonce: 'Info', Message: note, Article: '', Designation: '', Qte: 0, Client_Reserve: '', Demande_Par: '' };
+    }
+    Object.assign(payload, { Title: payload.Message.slice(0, 80), Auteur: selectedMagasinier, Source: 'Magasin', Expire_Le: jus + 'T12:00:00Z', _token: CONFIG.TOKEN });
+    elBtn.disabled = true;
+    fetch(CONFIG.FLOWS.CREER_ANNONCE, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) })
+      .then(() => {
+        showToast('📌 Message envoyé aux vendeurs');
+        if (payload.Article) resActives.unshift(payload);
+        elArt.value = ''; elInfo.textContent = ''; elQte.value = ''; elCli.value = ''; elTxt.value = ''; elJus.value = dans7j();
+        elForm.style.display = 'none';
+      })
+      .catch(() => err('Envoi impossible — vérifie le réseau et réessaie.'))
+      .finally(() => { elBtn.disabled = false; });
+  });
+  majType();
+})();
 
 // ═══ RÈGLES DE DÉPENDANCE (ex. robinet HUOT → embase YACUO du même diamètre) ═══
 // Règles lues dans Regles_Dependance (flux LISTE_REGLES). Au scan : bandeau
