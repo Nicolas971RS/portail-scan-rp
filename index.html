@@ -3376,7 +3376,7 @@ function resBandeau(){
   if (!el){ el = document.createElement('div'); el.id = 'resBandeau'; elScanLines.parentNode.insertBefore(el, elScanLines); }
   const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const dt = v => v ? String(v).slice(8, 10) + '/' + String(v).slice(5, 7) : '';
-  el.style.cssText = 'background:#f3e8ff;border:2px solid #7c3aed;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;color:#4c1d95;line-height:1.4';
+  el.style.cssText = 'background:#fef2f2;border:2px solid #dc2626;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;color:#7f1d1d;line-height:1.4';
   el.innerHTML = '<div style="font-weight:900;margin-bottom:4px">📦 Article mis de côté pour un autre client</div>'
     + cf.map(c => '• <b style="font-family:monospace">' + esc(c.ligne.reference) + '</b> : ' + esc(c.res.Qte != null ? c.res.Qte : '?') + ' réservé(s) pour <b>' + esc(c.res.Client_Reserve || '?') + '</b>'
       + (c.res.Demande_Par ? ' (demandé par ' + esc(c.res.Demande_Par) + ')' : '') + (c.res.Expire_Le ? ' jusqu\'au ' + dt(c.res.Expire_Le) : '')).join('<br>')
@@ -3398,7 +3398,7 @@ function magAfficher(){
       ? '<b>NE PAS DONNER — ' + esc(a.Qte) + ' × <span style="font-family:monospace">' + esc(a.Article) + '</span></b> ' + esc(a.Designation || '')
         + '<br>réservé pour <b>' + esc(a.Client_Reserve || '?') + '</b>' + (a.Demande_Par ? ' (demandé par ' + esc(a.Demande_Par) + ')' : '')
       : esc(a.Message || '');
-    return '<div style="background:' + (cote ? '#f3e8ff;border:2px solid #7c3aed;color:#4c1d95' : '#fff8e1;border:2px solid #f59e0b;color:#78350f') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.4">'
+    return '<div style="background:' + (cote ? '#fef2f2;border:2px solid #dc2626;color:#7f1d1d' : '#fff8e1;border:2px solid #f59e0b;color:#78350f') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.4">'
       + '<span style="font-size:17px;margin-right:4px">' + (cote ? '📦' : '📌') + '</span>' + texte
       + '<div style="font-size:12px;opacity:.8;margin-top:3px">— ' + esc(de) + ' · jusqu\'au ' + dt(a.Expire_Le) + '</div></div>';
   }).join('');
