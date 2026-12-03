@@ -4038,8 +4038,11 @@ function _b64(bytes){
 }
 // Sur site, pas de signature au comptoir : ce bon est LE BL signé (dashboard, demande BC)
 // et la 1re livraison d'un BL part aussi dans Réseaux Plus/BL_Signés (RXP<n°>.pdf → Docuware).
+// 02/12/2026 : Docuware ne reconnaît pas ce bon (mise en page différente du BL Image).
+// Plus de copie automatique : le vendeur crée le BL Docuware depuis le dashboard
+// (signature apposée sur le BL Image d'origine).
 function bonCopieDocuware(s){
-  return !!(s.surSite && !s.fc && !String(s.blRacine || '').trim() && /^[2-9]\d{3,}$/.test(String(s.numero || '').trim()));
+  return false && !!(s.surSite && !s.fc && !String(s.blRacine || '').trim() && /^[2-9]\d{3,}$/.test(String(s.numero || '').trim()));
 }
 function bonNomFichier(s){
   if (s.surSite && !s.fc) return 'BL_signe_' + String(s.numero || s.sid).replace(/[^\w-]/g, '') + '_' + _gpDate(s.tSign, true) + '.pdf';
