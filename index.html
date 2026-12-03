@@ -3397,6 +3397,8 @@ function magAfficher(){
     const texte = cote
       ? '<b>NE PAS DONNER — ' + esc(a.Qte) + ' × <span style="font-family:monospace">' + esc(a.Article) + '</span></b> ' + esc(a.Designation || '')
         + '<br>réservé pour <b>' + esc(a.Client_Reserve || '?') + '</b>' + (a.Demande_Par ? ' (demandé par ' + esc(a.Demande_Par) + ')' : '')
+        + (a.BL_Lie ? '<br>🔗 BL ' + esc(a.BL_Lie) : '')
+        + (() => { const m = String(a.Message || ''), i = m.indexOf('ne pas vendre. '); return i >= 0 ? '<div style="margin-top:4px;font-weight:700;font-style:italic">💬 ' + esc(m.slice(i + 15)) + '</div>' : ''; })()
       : esc(a.Message || '');
     return '<div style="background:' + (cote ? '#fef2f2;border:2px solid #dc2626;color:#7f1d1d' : '#fff8e1;border:2px solid #f59e0b;color:#78350f') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14.5px;line-height:1.4">'
       + '<span style="font-size:17px;margin-right:4px">' + (cote ? '📦' : '📌') + '</span>' + texte
