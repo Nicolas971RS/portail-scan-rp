@@ -566,9 +566,8 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
   </nav>
   <main>
     <div id="magAnnonces" style="width:100%;max-width:460px"></div>
-    <!-- L'ÉTAT D'ESPRIT DE LA SEMAINE (fichier esprit-semaine.js du dépôt dashboard-interne-rp) -->
-    <div id="esprit-semaine" data-mode="scan" style="width:100%;max-width:460px"></div>
-<script>(function(){var s=document.createElement('script');s.charset='utf-8';s.src='https://nicolas971rs.github.io/dashboard-interne-rp/esprit-semaine.js?v='+Math.floor(Date.now()/36e5);document.body.appendChild(s);})();</script>
+    <!-- L'ÉTAT D'ESPRIT DE LA SEMAINE (publiée depuis le dashboard, liste Annonces) -->
+    <div id="esprit-semaine" style="width:100%;max-width:460px"></div>
     <section id="view-emission" class="view active">
       <div class="card">
 
@@ -3348,7 +3347,9 @@ function _resExpiree(a){ const e = a.Expire_Le; return !!e && String(e).slice(0,
 function resCharger(){
   if (!CONFIG.FLOWS.LISTE_ANNONCES) return;
   fetch(CONFIG.FLOWS.LISTE_ANNONCES).then(r => r.json()).then(data => {
-    const raw = Array.isArray(data) ? data : (data.value || []);
+    const tout = Array.isArray(data) ? data : (data.value || []);
+    const raw = tout.filter(a => a.Type_Annonce !== 'Esprit');
+    try { espritAfficher(tout.filter(a => a.Type_Annonce === 'Esprit').sort((x, y) => Number(y.ID) - Number(x.ID))[0]); } catch(e){}
     resActives = raw.filter(a => _resN(a.Article) && !_resExpiree(a));
     // Messages affichés en tête du portail : mises de côté + infos destinées au magasin
     // (Destinataires = Tous, ou écrites depuis le Scan). Les anciennes annonces sans date de fin restent côté vendeurs.
@@ -3386,6 +3387,24 @@ function resBandeau(){
     + '<div style="font-size:12.5px;margin-top:4px">Vérifie avec le bureau avant de donner ces articles.</div>';
 }
 
+// ═══ L'ÉTAT D'ESPRIT DE LA SEMAINE (publiée depuis le dashboard) ═══
+function espritAfficher(a){
+  const host = document.getElementById('esprit-semaine');
+  if (!host) return;
+  if (!a){ host.innerHTML = ''; return; }
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ph = String(a.Title || '').trim();
+  let msg = String(a.Message || '').trim();
+  if (ph && msg.startsWith(ph)) msg = msg.slice(ph.length).trim();
+  const phrase = ph || msg; if (!ph) msg = '';
+  const ouvert = !!document.getElementById('esprit-msg') && document.getElementById('esprit-msg').style.display === 'block';
+  host.innerHTML = '<div' + (msg ? ' onclick="var m=document.getElementById(\'esprit-msg\');m.style.display=m.style.display===\'none\'?\'block\':\'none\'" style="cursor:pointer;' : ' style="') + 'background:#e0f5f7;border:1px solid #b2e0e5;border-left:4px solid #00838f;border-radius:10px;padding:10px 12px;margin:10px 0 4px;color:#0a1f3d">'
+    + '<div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#00838f">✦ État d\'esprit de la semaine</div>'
+    + '<div style="font-size:15px;font-weight:700;line-height:1.35;margin-top:4px">« ' + esc(phrase) + ' »</div>'
+    + '<div style="font-size:11px;font-style:italic;color:#4b6475;margin-top:3px">L\'esprit Réseaux Plus' + (msg ? ' · touche pour lire le message' : '') + '</div>'
+    + (msg ? '<div id="esprit-msg" style="display:' + (ouvert ? 'block' : 'none') + ';margin-top:8px;padding-top:8px;border-top:1px dashed #9fd3d9;font-size:14px;line-height:1.5;color:#163e75;white-space:pre-line">' + esc(msg) + '</div>' : '')
+    + '</div>';
+}
 // Bloc permanent en haut du portail (toutes les vues)
 function magAfficher(){
   const host = document.getElementById('magAnnonces');
