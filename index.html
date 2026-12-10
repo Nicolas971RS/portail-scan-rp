@@ -2235,11 +2235,14 @@ function startSession(sess){
   // on rouvre une commande déjà "Prête à livrer" pour vérifier ce que le client a pris,
   // sinon on proposerait par erreur de la remarquer prête au lieu de la finaliser.
   const dejaPrete = sess.statut === 'Prête à livrer';
-  const showPrete = isLiv && sess.aPreparer && !dejaPrete;
+  // Proposé sur TOUTE livraison (pas seulement « à préparer ») : si le vendeur a oublié de cocher
+  // « Préparation à l'avance » et que le client n'est pas là, le magasinier peut quand même la mettre en attente du client.
+  const showPrete = isLiv && !dejaPrete && (sess.aPreparer || String(sess.type || '').toLowerCase() === 'livraison client');
   elBtnCommandePrete.style.display = showPrete ? 'block' : 'none';
   // En mode préparation à l'avance (en cours OU déjà prête), "Terminer livraison" se fait depuis un autre endroit
   // donc on libelle le bouton principal selon le contexte
-  elBtnCloturer.textContent = (showPrete || dejaPrete) ? '📦 Terminer la livraison' : 'Clôturer la session';
+  elBtnCloturer.textContent = ((showPrete && sess.aPreparer) || dejaPrete) ? '📦 Terminer la livraison' : 'Clôturer la session';
+  elBtnCommandePrete.style.background = sess.aPreparer ? '#0891b2' : '#0e7490';
   // Préparation demandée depuis un BC, BL pas encore émis (réf. « PREP-BC-… ») :
   // on prépare seulement — aucune clôture (donc aucune sortie de stock) avant le vrai BL.
   const sansBL = String(sess.numero || '').toUpperCase().startsWith('PREP-BC-');
@@ -3154,7 +3157,9 @@ setTimeout(() => { verifierClotureEnAttente(); verifierEnvois(); majBandeauBroui
 // ── Commande prête (préparation à l'avance) ──
 elBtnCommandePrete.addEventListener('click', () => {
   if (!activeSession) return;
-  if (!confirm('Marquer cette commande comme prête ? Le vendeur sera notifié et pourra valider la livraison quand le client arrivera.')) return;
+  if (!confirm(activeSession.aPreparer
+    ? 'Marquer cette commande comme prête ? Le vendeur sera notifié et pourra valider la livraison quand le client arrivera.'
+    : 'Le client n\'est pas là ? La commande passera dans « Prêtes à livrer » (vendeurs et magasin la verront). Elle sera terminée quand le client viendra.')) return;
 
   elBtnCommandePrete.disabled = true;
   elBtnCommandePrete.innerHTML = '<span class="spinner"></span> Envoi...';
