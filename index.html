@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-<title>Suivi Inventaire BL — Réseaux Plus</title>
+<title>Portail Scan — Réseaux Plus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -170,7 +170,7 @@ input[type="text"]::placeholder{color:#aab0c0;}
 .list-search .ls-clear{position:absolute;right:8px;background:none;border:none;font-size:15px;color:var(--text-muted);cursor:pointer;padding:6px 9px;border-radius:8px;}
 .list-search .ls-clear:hover{background:var(--bg);}
 .helper{font-size:12px;color:var(--text-muted);margin-top:6px;}
-.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.type-grid{display:grid;grid-template-columns:1fr;gap:10px;}
 .type-card{
   border:1.5px solid var(--border);
   border-radius:var(--radius-sm);
@@ -549,6 +549,40 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .rx-apx tr.ok td{background:#f0fdf4}.rx-apx tr.man td{background:#fffbeb}.rx-apx tr.exc td{background:#fff7ed}
 .rx-apx-r{font-size:12px;color:#64748b;font-family:ui-monospace,Consolas,monospace}.rx-apx-ab{font-size:11px;color:#c62828;font-weight:700}
 .rx-gr{color:#0e2d57;font-family:inherit}
+
+/* ═══ INVENTAIRE ANNUEL (comptage par famille, à l'aveugle) ═══ */
+.inv-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
+.inv-h1{font-weight:800;font-size:19px;color:var(--navy);margin:0 0 2px}.inv-sub{font-size:12.5px;color:#64748b;line-height:1.45}
+.inv-noms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.inv-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;text-align:center}
+.inv-kpi>div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px}.inv-kpi b{display:block;font-size:22px;color:var(--navy)}.inv-kpi small{font-size:11.5px;color:#64748b}
+.inv-fam{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #e2e8f0}
+.inv-fam-l{min-width:0;flex:1}.inv-fam-t{font-weight:800;font-size:14.5px;color:#0f172a}
+.inv-fam-s{font-size:12px;color:#64748b;margin:2px 0 4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.inv-fam .rx-prog{margin:4px 0 0}
+.inv-chip-rec{background:#ffedd5;color:#9a3412}
+.inv-tri{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto}
+#invScreen{position:fixed;inset:0;z-index:900;background:#f1f5f9;display:none;flex-direction:column}
+.inv-bar{display:flex;gap:8px;margin-top:8px}.inv-bar .rx-q{margin-top:0;flex:1}
+.inv-cam{flex:none;width:54px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-size:22px;cursor:pointer}
+.inv-c-cpt{display:flex;gap:8px;align-items:center}
+.inv-mon{min-width:74px;text-align:center;font-size:11px;color:#64748b;line-height:1.1}.inv-mon b{display:block;font-size:24px;color:#0f172a}
+.inv-saisir{flex:1;height:52px;border:0;border-radius:12px;background:#1565c0;color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.inv-saisir.mod{background:#fff;color:#0a1f3d;border:2px solid #0a1f3d}
+.inv-abs{height:52px;border:2px solid #94a3b8;background:#fff;border-radius:12px;font-size:13px;font-weight:800;color:#334155;padding:0 10px;cursor:pointer}
+.inv-autres{font-size:12.5px;color:#0e2d57;background:#e8f2fd;border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
+.inv-ailleurs{font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
+.rx-card.e-rec{border-left-color:#ea580c;background:#fff7ed}.rx-tag.e-rec{background:#ffedd5;color:#9a3412}
+.rx-card.e-zero{border-left-color:#64748b;background:#f8fafc}.rx-tag.e-zero{background:#e2e8f0;color:#334155}
+.inv-cat-h{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;margin:14px 2px 6px}
+.inv-cat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1.5px dashed #94a3b8;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.inv-cat .d{font-weight:700;font-size:14px}.inv-cat .r{font-size:12px;color:#64748b;font-family:ui-monospace,Consolas,monospace}
+.inv-cat button{flex:none;height:44px;border:0;border-radius:10px;background:#0a1f3d;color:#fff;font-weight:800;padding:0 14px;cursor:pointer}
+#invCamOv{position:fixed;inset:0;z-index:980;background:#000;display:none;flex-direction:column}
+#invCam{flex:1;width:100%}
+.inv-cam-b{display:flex;gap:8px;padding:12px;background:#0a1f3d}
+.inv-cam-b button{flex:1;height:52px;border:0;border-radius:12px;font-weight:800;font-size:15px}
+.inv-cam-msg{color:#fff;text-align:center;padding:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -563,6 +597,7 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
     <button class="active" data-view="emission">Émission BL</button>
     <button data-view="liste">BL en attente <span id="tabBadgeAttente" style="display:none"></span></button>
     <button data-view="scan">Scanner <span id="tabBadgeScan" style="display:none"></span></button>
+    <button data-view="inventaire" id="tabInventaire" style="display:none">📋 Inventaire</button>
   </nav>
   <main>
     <div id="magAnnonces" style="width:100%;max-width:460px"></div>
@@ -581,7 +616,7 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="13" height="10"></rect><path d="M14 10h4l3 3v4h-7z"></path><circle cx="6" cy="20" r="1.6"></circle><circle cx="17.5" cy="20" r="1.6"></circle></svg>
                 <span>Livraison client</span>
               </div>
-              <div class="type-card" data-type="Inventaire physique">
+              <div class="type-card" data-type="Inventaire physique" style="display:none" title="Remplacé par l'onglet 📋 Inventaire">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V6a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 6v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 14v-2"></path><path d="M3.27 6.96L12 12.01l8.73-5.05"></path><path d="M12 22.08V12"></path></svg>
                 <span>Inventaire physique</span>
               </div>
@@ -786,6 +821,8 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
       <div id="listEmpty" class="empty-state" style="display:none;">Aucun BL en attente actuellement.</div>
       <div id="sessionsList"></div>
     </section>
+
+    <section id="view-inventaire" class="view"><div id="invRoot"></div></section>
 
     <section id="view-scan" class="view">
       <div id="scanNoMagasinier" class="empty-state" style="display:none;">Sélectionne d'abord ton nom dans l'onglet « BL en attente ».</div>
@@ -1215,6 +1252,7 @@ document.querySelectorAll('.tabs button[data-view]').forEach(btn => {
     }
 
     if (btn.dataset.view === 'scan') enterScanTab();
+    if (btn.dataset.view === 'inventaire') invEntrer(); else invSortir();
   });
 });
 
@@ -1656,7 +1694,7 @@ function fetchSessions() {
     });
 }
 
-function renderSessions() { _renderSessionsBase(); try { rxRenderBloc(); } catch (e) { console.warn('[Réception]', e); } }
+function renderSessions() { _renderSessionsBase(); try { rxRenderBloc(); } catch (e) { console.warn('[Réception]', e); } try { invMajOnglet(sessionsCache); } catch (e) { console.warn('[Inventaire]', e); } }
 function _renderSessionsBase() {
   // ── Bloc "Prêtes à livrer" ──
   // Les préparations sans BL (« PREP-BC-… ») ne sont pas livrables : elles attendent le BL du vendeur.
@@ -1701,7 +1739,7 @@ function _renderSessionsBase() {
   }
 
   let waiting = sessionsCache
-    .filter(s => choiceValue(s.Statut) === 'BL Émis' && !estReception(s))
+    .filter(s => choiceValue(s.Statut) === 'BL Émis' && !estReception(s) && !estInventaire(s))
     .filter(s => !(activeSession && activeSession._priseAFaire && String(activeSession.id) === String(s.ID)))
     .sort((a, b) => new Date(a.Date_Emission) - new Date(b.Date_Emission));
 
@@ -2081,7 +2119,7 @@ function fetchScanSessions(){
       // Toutes les livraisons en cours sont visibles par tous les magasiniers —
       // si celui qui a commencé n'est pas là quand le client revient, n'importe
       // qui doit pouvoir reprendre. Les tiennes d'abord, celles des collègues ensuite.
-      const enCours = all.filter(s => choiceValue(s.Statut) === 'En cours de scan' && !estReception(s));
+      const enCours = all.filter(s => choiceValue(s.Statut) === 'En cours de scan' && !estReception(s) && !estInventaire(s));
       const mine = enCours.filter(s => choiceValue(s.Magasinier) === selectedMagasinier);
       const autres = enCours.filter(s => choiceValue(s.Magasinier) !== selectedMagasinier);
       renderScanPicker(mine.concat(autres));
@@ -4798,6 +4836,552 @@ function rxValiderEnvoi(ov, r){
       rxFermer();
     })
     .catch(() => { btn.disabled = false; btn.textContent = '✓ Valider et envoyer à Patricia'; showToast('🔴 Envoi incomplet (connexion) — réessaie, rien n\'est perdu.'); });
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// INVENTAIRE ANNUEL — comptage par famille, à l'aveugle
+// Fiches créées par le Portail Achats (onglet Inventaire) : une fiche Sessions_Scan par famille Image,
+//   Type_Operation « Inventaire physique », ID_Arrivage = -1, Conteneur = nom de la campagne (ex. INV-2026),
+//   Fournisseur = « code famille · libellé ».
+// Lignes Lignes_Scan :
+//   - ligne de base (liste des articles à trouver) : Title = INV-{fiche}-{REF}, pas de quantité ;
+//     Observation « RECOMPTER… » = recomptage demandé par le bureau ;
+//   - comptage d'une personne : Title = INV-{fiche}-{REF}~{Prénom}, Quantite_Scannee = ce qu'elle a compté
+//     (abîmés compris), Quantite_Abimee = dont abîmés / invendables.
+// Le stock Image n'est JAMAIS affiché (comptage à l'aveugle). Le total d'un article = somme des comptages.
+// Enregistrement : flux RECEPTION_LIGNE / RECEPTION_SESSION (aucun flux BL ni stock, jamais CLOTURE_SESSION).
+// ═══════════════════════════════════════════════════════════════════
+const INV_TYPE = 'Inventaire physique';
+const estInventaire = s => choiceValue(s && s.Type_Operation) === INV_TYPE;
+const estFicheInv = s => estInventaire(s) && Number(s.ID_Arrivage) < 0 && !!String(s.Conteneur || '').trim();
+const INV_PERSONNES = ['Aristide', 'Francky', 'Saïd', 'Fred', 'Fritz', 'Nicolas', 'Fabrice'];
+const INV_FAIT = 'Contrôlée';
+let INV = { camp: '', fiches: [], lignes: [], charge: false, err: '', enCours: false };
+let INVS = null;                 // écran de comptage ouvert : { sess, items, filtre, q }
+let invQueue = Promise.resolve(), invRetryT = null, invAutoT = null, invAutresT = null, invCamQr = null;
+const invNom = () => { try { return localStorage.getItem('rp_inv_nom') || ''; } catch (e) { return ''; } };
+const invK = r => normRef(r);
+const invCleBase = (sid, ref) => 'INV-' + sid + '-' + invK(ref);
+const invCleMoi = (sid, ref, nom) => invCleBase(sid, ref) + '~' + nom;
+function invCle(t){ const m = /^INV-(\d+)-(.+?)(?:~(.+))?$/.exec(String(t || '').trim()); return m ? { sid: +m[1], ref: m[2], nom: m[3] || '' } : null; }
+const invRecompter = l => /^RECOMPTER/i.test(String(l && l.Observation || ''));
+const invNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const invMatch = (q, txt) => { const h = invNorm(txt); return invNorm(q).split(/\s+/).filter(Boolean).every(w => h.includes(w)); };
+
+// ── Onglet : visible quand une campagne existe (vérifié de novembre à février, ou avec ?inventaire) ──
+function invCampagneDe(all){
+  const F = (all || []).filter(estFicheInv);
+  if (!F.length) return { camp: '', fiches: [] };
+  const recent = F.reduce((a, b) => (+b.ID > +a.ID ? b : a));
+  const camp = String(recent.Conteneur).trim();
+  return { camp, fiches: F.filter(s => String(s.Conteneur).trim() === camp) };
+}
+function invMajOnglet(all){
+  const c = invCampagneDe(all);
+  const tab = document.getElementById('tabInventaire'); if (!tab) return;
+  if (c.camp) { tab.style.display = ''; if (!INVS && !INV.enCours) { INV.camp = c.camp; INV.fiches = c.fiches; } }
+}
+(function invVerifDemarrage(){
+  const m = new Date().getMonth();
+  if (!(m >= 10 || m <= 1) && !/[?&]inventaire/.test(location.search)) return;
+  setTimeout(() => {
+    fetch(CONFIG.FLOWS.LISTE_SESSIONS).then(r => r.json()).then(d => {
+      const all = Array.isArray(d) ? d : (d.value || []);
+      invMajOnglet(all);
+      if (/[?&]inventaire/.test(location.search) && INV.camp) { const b = document.getElementById('tabInventaire'); if (b) b.click(); }
+    }).catch(() => {});
+  }, 1200);
+})();
+
+// ── Accueil de l'onglet ──
+function invEntrer(){
+  invRenderAccueil();
+  invCharger();
+  if (!catalogueLoaded) loadCatalogue();
+  clearInterval(invAutoT); invAutoT = setInterval(() => { if (!INVS && document.getElementById('view-inventaire').classList.contains('active')) invCharger(true); }, 60000);
+}
+function invSortir(){ clearInterval(invAutoT); invAutoT = null; }
+function invCharger(silencieux){
+  if (INV.enCours) return Promise.resolve();
+  INV.enCours = true; if (!silencieux) { INV.err = ''; invRenderAccueil(); }
+  return fetch(CONFIG.FLOWS.LISTE_SESSIONS).then(r => r.json()).then(d => {
+    const all = Array.isArray(d) ? d : (d.value || []);
+    const c = invCampagneDe(all); INV.camp = c.camp; INV.fiches = c.fiches;
+    return fetchLignesDe(c.fiches.map(s => s.ID));
+  }).then(L => {
+    const ids = new Set(INV.fiches.map(s => String(s.ID)));
+    INV.lignes = (L || []).filter(l => ids.has(String(lineSessionId(l))));
+    INV.charge = true; INV.err = '';
+  }).catch(() => { INV.err = 'Impossible de charger l\'inventaire — vérifie la connexion.'; })
+    .finally(() => { INV.enCours = false; if (!INVS) invRenderAccueil(); });
+}
+// État d'une famille à partir de ses lignes
+function invEtatFiche(s, lignes){
+  const L = (lignes || INV.lignes).filter(l => String(lineSessionId(l)) === String(s.ID));
+  const base = new Map(), vus = new Set(), noms = new Set(); let rec = 0;
+  L.forEach(l => {
+    const c = invCle(l.Title); if (!c) return;
+    if (!c.nom) { base.set(c.ref, l); if (invRecompter(l)) rec++; }
+    else { vus.add(c.ref); noms.add(c.nom); }
+  });
+  const faits = [...base.keys()].filter(r => vus.has(r) && !invRecompter(base.get(r))).length;
+  return { total: base.size, faits, noms: [...noms], rec, fait: choiceValue(s.Statut) === INV_FAIT };
+}
+// Famille où un article est normalement rangé (ligne de base d'une autre fiche)
+function invFamilleDe(ref){
+  const k = invK(ref);
+  const l = INV.lignes.find(x => { const c = invCle(x.Title); return c && !c.nom && c.ref === k; });
+  if (!l) return null;
+  return INV.fiches.find(s => String(s.ID) === String(lineSessionId(l))) || null;
+}
+const invLib = s => String(s && (s.Fournisseur || s.Numero_BL || s.Title) || 'Famille');
+function invRenderAccueil(){
+  const root = document.getElementById('invRoot'); if (!root) return;
+  const nom = invNom();
+  const noms = '<div class="inv-noms">' + INV_PERSONNES.map(n => '<div class="pill' + (n === nom ? ' selected' : '') + '" data-invnom="' + rxEsc(n) + '">' + rxEsc(n) + '</div>').join('') + '</div>';
+  let h = '<div class="inv-card"><div class="inv-h1">📋 Inventaire ' + rxEsc(INV.camp || '') + '</div>'
+    + '<div class="inv-sub">Choisis une famille, compte ce que tu vois et tape la quantité. Le stock Image n\'est pas affiché : compte ce qui est réellement là.</div>'
+    + '<div class="inv-sub" style="margin-top:10px;font-weight:700;color:#334155">Qui compte sur cet appareil ?</div>' + noms + '</div>';
+  if (INV.err) h += '<div class="rx-off" style="border-radius:10px;margin-bottom:12px">' + rxEsc(INV.err) + '</div>';
+  if (!INV.charge) { root.innerHTML = h + '<div class="rx-vide">Chargement des familles…</div>'; invBindAccueil(root); return; }
+  if (!INV.fiches.length) { root.innerHTML = h + '<div class="rx-vide">Aucun inventaire en cours.<br>Le bureau prépare les familles depuis le Portail Achats.</div>'; invBindAccueil(root); return; }
+  const E = INV.fiches.map(s => ({ s, e: invEtatFiche(s) }));
+  const tot = E.reduce((a, x) => a + x.e.total, 0), faits = E.reduce((a, x) => a + x.e.faits, 0);
+  const finies = E.filter(x => x.e.fait && !x.e.rec).length, recs = E.reduce((a, x) => a + x.e.rec, 0);
+  h += '<div class="inv-card"><div class="inv-kpi"><div><b>' + faits + '</b><small>articles comptés sur ' + tot + '</small></div><div><b>' + finies + '/' + E.length + '</b><small>familles terminées</small></div></div>'
+    + '<div class="rx-prog big"><span style="width:' + (tot ? Math.round(faits / tot * 100) : 0) + '%"></span></div>'
+    + (recs ? '<div class="inv-sub" style="color:#9a3412;font-weight:700">⟳ ' + recs + ' article(s) à recompter, demandés par le bureau</div>' : '')
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><span class="inv-sub">' + (INV.enCours ? '⏳ Actualisation…' : 'Mis à jour à ' + new Date().toTimeString().slice(0, 5)) + '</span><button class="rx-btn alt" data-inv="maj" style="min-width:0;padding:8px 12px">↻ Actualiser</button></div></div>';
+  // Familles : à recompter, puis en cours, libres, terminées
+  const ordre = x => x.e.rec ? 0 : x.e.fait ? 3 : choiceValue(x.s.Statut) === 'En cours de scan' ? 1 : 2;
+  E.sort((a, b) => ordre(a) - ordre(b) || invLib(a.s).localeCompare(invLib(b.s)));
+  h += '<div class="inv-card" style="padding-top:6px">' + E.map(({ s, e }) => {
+    const st = choiceValue(s.Statut), pct = e.total ? Math.round(e.faits / e.total * 100) : 0;
+    const moi = nom && (e.noms.includes(nom) || choiceValue(s.Magasinier) === nom);
+    let chip, btn, act;
+    if (e.fait) { chip = '<span class="rx-chip ok">✓ terminée' + (choiceValue(s.Repris_Par) || choiceValue(s.Magasinier) ? ' · ' + rxEsc(choiceValue(s.Repris_Par) || choiceValue(s.Magasinier)) : '') + '</span>'; btn = e.rec ? 'Recompter' : 'Compléter'; act = e.rec ? 'rec' : 'comp'; }
+    else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : 'Rejoindre'; act = moi ? 'ouvrir' : 'rejoindre'; }
+    else { chip = '<span class="rx-chip att">libre</span>'; btn = 'Commencer'; act = 'prendre'; }
+    return '<div class="inv-fam"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
+      + '<div class="inv-fam-s">' + chip + (e.rec ? '<span class="rx-chip inv-chip-rec">⟳ ' + e.rec + ' à recompter</span>' : '') + '<span>' + e.faits + '/' + e.total + ' articles</span></div>'
+      + '<div class="rx-prog"><span style="width:' + pct + '%"></span></div></div>'
+      + '<button class="rx-btn' + (act === 'comp' || act === 'rejoindre' ? ' alt' : '') + '" data-invact="' + act + '" data-sid="' + s.ID + '" ' + (nom ? '' : 'disabled') + '>' + (nom ? btn : 'Ton nom ↑') + '</button></div>';
+  }).join('') + '</div>';
+  root.innerHTML = h; invBindAccueil(root);
+}
+function invBindAccueil(root){
+  if (root._inv) return; root._inv = true;
+  root.addEventListener('click', e => {
+    const p = e.target.closest('[data-invnom]');
+    if (p) { try { localStorage.setItem('rp_inv_nom', p.dataset.invnom); } catch (x) {} invRenderAccueil(); return; }
+    if (e.target.closest('[data-inv="maj"]')) { invCharger(); return; }
+    const b = e.target.closest('[data-invact]'); if (!b || b.disabled) return;
+    const s = INV.fiches.find(x => String(x.ID) === b.dataset.sid); if (!s) return;
+    const act = b.dataset.invact, nom = invNom();
+    if (act === 'rejoindre') {
+      const e2 = invEtatFiche(s), qui = e2.noms.length ? e2.noms.join(', ') : choiceValue(s.Magasinier);
+      if (!confirm((qui || 'Un collègue') + ' compte déjà cette famille.\n\nMettez-vous d\'accord sur qui fait quel endroit : si vous comptez tous les deux le même rayon, les quantités s\'additionnent et seront fausses.\n\nRejoindre ?')) return;
+    }
+    if (act === 'comp' && !confirm('Cette famille est déjà terminée.\n\nL\'ouvrir seulement pour ajouter des articles trouvés après coup. Continuer ?')) return;
+    if (act === 'prendre') {
+      if (!rxFlux('RECEPTION_SESSION')) { alert('Inventaire pas encore activé sur ce portail (flux à configurer par Nicolas).'); return; }
+      b.disabled = true; b.textContent = '…';
+      rxPost('RECEPTION_SESSION', rxCorpsSession({ action: 'prendre', ID_Session: s.ID, Magasinier: nom }))
+        .then(() => { s.Statut = 'En cours de scan'; s.Magasinier = nom; invOuvrir(s, act === 'rec' ? 'rec' : 'compter'); })
+        .catch(() => { b.disabled = false; b.textContent = 'Commencer'; showToast('🔴 Pas de connexion — réessaie.'); });
+      return;
+    }
+    invOuvrir(s, act === 'rec' ? 'rec' : 'compter');
+  });
+}
+
+// ── Écran de comptage ──
+function invDraftKey(sid){ return 'inv_draft_' + sid + '_' + invNom(); }
+function invDraftSauver(){
+  if (!INVS) return;
+  const L = INVS.items.filter(it => it.sync !== 'ok').map(it => ({ ref: it.ref, des: it.des, moi: it.moi, ab: it.ab, obs: it.obs, base: it.base, rec: it.rec, recFait: it.recFait }));
+  try { if (L.length) localStorage.setItem(invDraftKey(INVS.sess.ID), JSON.stringify({ t: Date.now(), L })); else localStorage.removeItem(invDraftKey(INVS.sess.ID)); } catch (e) {}
+}
+function invDraftLire(sid){ try { return JSON.parse(localStorage.getItem(invDraftKey(sid)) || 'null'); } catch (e) { return null; } }
+// Construit la liste des articles de la fiche (base + comptages de chacun)
+function invItemsDe(s, lignes){
+  const nom = invNom(), M = new Map();
+  const get = (k, l) => { if (!M.has(k)) M.set(k, { ref: (l.Reference_Article || k).toString().trim(), k, des: l.Designation || '', base: false, rec: false, moi: null, ab: 0, obs: '', autres: [], sync: 'ok' }); return M.get(k); };
+  lignes.filter(l => String(lineSessionId(l)) === String(s.ID)).forEach(l => {
+    const c = invCle(l.Title); if (!c) return;
+    const it = get(c.ref, l);
+    if (!it.des && l.Designation) it.des = l.Designation;
+    if (!c.nom) { it.base = true; it.rec = invRecompter(l); it.recTxt = l.Observation || ''; return; }
+    const q = rxNum(l.Quantite_Scannee), ab = rxNum(l.Quantite_Abimee);
+    if (c.nom === nom) { it.moi = q; it.ab = ab; it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : (l.Observation || ''); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
+    else it.autres.push({ nom: c.nom, q, ab, remplace: /^Remplacé par recomptage/i.test(l.Observation || '') });
+  });
+  // Recomptage en cours : l'ancien compte ne compte plus (le bureau l'a remis à 0)
+  M.forEach(it => { if (it.rec) { if (it.moiRemplace) it.moi = null; it.autres = it.autres.filter(a => !a.remplace); } });
+  return [...M.values()];
+}
+function invOuvrir(s, mode){
+  stopListAutoRefresh();
+  INVS = { sess: s, items: [], filtre: mode === 'rec' ? 'rec' : 'reste', q: '', charge: false };
+  let ov = document.getElementById('invScreen');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'invScreen'; document.body.appendChild(ov);
+    ov.addEventListener('click', invClick);
+    ov.addEventListener('input', e => { if (e.target.id === 'invQ') { INVS.q = e.target.value; invRenderLignes(); } });
+    ov.addEventListener('keydown', e => { if (e.target.id === 'invQ' && e.key === 'Enter') { e.preventDefault(); invEntree(e.target.value); } });
+  }
+  ov.style.display = 'flex'; document.body.style.overflow = 'hidden';
+  if (typeof wakeOn === 'function') wakeOn();
+  invRender();
+  fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
+    const all = Array.isArray(d) ? d : (d.value || []);
+    INVS.items = invItemsDe(s, all);
+    // mémorise les lignes de la fiche pour l'accueil
+    INV.lignes = INV.lignes.filter(l => String(lineSessionId(l)) !== String(s.ID)).concat(all.filter(l => String(lineSessionId(l)) === String(s.ID)));
+    invAppliquerBrouillon(); INVS.charge = true; if (INVS.items.some(it => it.rec)) INVS.filtre = 'rec'; invRender();
+  }).catch(() => {
+    INVS.items = invItemsDe(s, INV.lignes); invAppliquerBrouillon(); INVS.charge = true;
+    showToast('📡 Hors connexion — comptage repris depuis le téléphone'); invRender();
+  });
+  clearInterval(invAutresT); invAutresT = setInterval(invMajAutres, 90000);
+}
+function invAppliquerBrouillon(){
+  const d = invDraftLire(INVS.sess.ID); if (!d || !d.L) return;
+  let n = 0;
+  d.L.forEach(x => {
+    const k = invK(x.ref); let it = INVS.items.find(y => y.k === k);
+    if (!it) { it = { ref: x.ref, k, des: x.des, base: false, rec: false, moi: null, ab: 0, obs: '', autres: [], sync: 'ok' }; INVS.items.push(it); }
+    it.moi = x.moi; it.ab = x.ab; it.obs = x.obs; it.recFait = x.recFait; if (x.recFait) it.rec = false; it.sync = 'att'; n++;
+  });
+  if (n) { showToast('♻️ ' + n + ' comptage(s) repris depuis le téléphone — envoi en cours'); INVS.items.filter(it => it.sync === 'att').forEach(invPlanifier); }
+}
+// Comptages des collègues sur la même famille (rafraîchis toutes les 90 s)
+function invMajAutres(){
+  if (!INVS) return;
+  const s = INVS.sess;
+  fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
+    if (!INVS || INVS.sess !== s) return;
+    const all = Array.isArray(d) ? d : (d.value || []);
+    const frais = invItemsDe(s, all);
+    frais.forEach(f => {
+      const it = INVS.items.find(x => x.k === f.k);
+      if (!it) { if (f.autres.length || f.base) INVS.items.push(Object.assign(f, { moi: null, ab: 0, obs: '' })); return; }
+      it.autres = f.autres; if (it.sync === 'ok' && !it.recFait) it.rec = f.rec;
+    });
+    invRenderHead(); invRenderLignes();
+  }).catch(() => {});
+}
+function invFermer(){
+  invDraftSauver(); clearInterval(invAutresT);
+  invCamFermer();
+  const ov = document.getElementById('invScreen'); if (ov) ov.style.display = 'none';
+  document.body.style.overflow = ''; INVS = null;
+  if (typeof wakeOff === 'function') wakeOff();
+  invCharger();
+}
+function invEtat(it){
+  if (it.rec) return 'rec';
+  if (it.moi == null) return it.autres.length ? 'autre' : 'vide';
+  return it.moi === 0 ? 'zero' : 'ok';
+}
+function invStats(){
+  const L = INVS.items, B = L.filter(it => it.base);
+  const vu = it => !it.rec && (it.moi != null || it.autres.length > 0);
+  return {
+    total: B.length, faits: B.filter(vu).length, reste: B.filter(it => !vu(it) && !it.rec).length,
+    rec: L.filter(it => it.rec).length, miens: L.filter(it => it.moi != null).length,
+    unites: L.reduce((a, it) => a + (it.moi || 0), 0), ab: L.reduce((a, it) => a + (it.moi != null ? it.ab : 0), 0),
+    attente: L.filter(it => it.sync !== 'ok').length, horsListe: L.filter(it => !it.base && it.moi != null).length
+  };
+}
+function invRender(){
+  const ov = document.getElementById('invScreen'); if (!ov || !INVS) return;
+  const s = INVS.sess, off = !rxFlux('RECEPTION_LIGNE');
+  ov.innerHTML = '<div class="rx-top"><button class="rx-back" data-inv="fermer">‹</button><div class="rx-tt"><div class="rx-t1">' + rxEsc(invLib(s)) + '</div><div class="rx-t2">📋 ' + rxEsc(INV.camp || s.Conteneur || '') + ' · ' + rxEsc(invNom()) + '</div></div><div id="invSync" class="rx-sync"></div></div>'
+    + (off ? '<div class="rx-off">⚠️ Inventaire pas encore activé (flux à configurer) : ton comptage reste sur l\'appareil, rien n\'est envoyé.</div>' : '')
+    + '<div id="invHead" class="rx-head"></div>'
+    + '<div id="invList" class="rx-list">' + (INVS.charge ? '' : '<div class="rx-vide">Chargement des articles…</div>') + '</div>'
+    + '<div class="rx-bot"><button class="rx-b2" data-inv="nouveau">＋ Article hors liste</button><button class="rx-b1" data-inv="terminer">✓ J\'ai fini cette famille</button></div>';
+  if (INVS.charge) { invRenderHead(); invRenderLignes(); }
+  invMajSync();
+}
+function invRenderHead(){
+  const h = document.getElementById('invHead'); if (!h || !INVS) return;
+  const st = invStats(), f = INVS.filtre;
+  const chip = (k, lab, n) => '<button class="rx-f ' + (f === k ? 'on' : '') + '" data-invf="' + k + '">' + lab + (n != null ? ' <b>' + n + '</b>' : '') + '</button>';
+  const foc = document.activeElement && document.activeElement.id === 'invQ';
+  h.innerHTML = '<div class="rx-kpi"><div><b>' + st.faits + '</b>/' + st.total + '<small>articles comptés</small></div><div><b>' + st.miens + '</b><small>comptés par toi</small></div><div class="' + (st.rec ? 'ko' : '') + '"><b>' + st.rec + '</b><small>à recompter</small></div></div>'
+    + '<div class="rx-prog big"><span style="width:' + (st.total ? Math.round(st.faits / st.total * 100) : 0) + '%"></span></div>'
+    + '<div class="rx-fs">' + (st.rec ? chip('rec', '⟳ À recompter', st.rec) : '') + chip('reste', 'À compter', st.reste) + chip('miens', 'Mes comptages', st.miens) + chip('tout', 'Tout', INVS.items.length) + '</div>'
+    + '<div class="inv-bar"><input id="invQ" class="rx-q" type="search" autocomplete="off" placeholder="🔎 Réf. ou mots (ex. coude 100)" value="' + rxEsc(INVS.q) + '"><button class="inv-cam" data-inv="cam" title="Scanner le code-barres">📷</button></div>';
+  if (foc) { const q = document.getElementById('invQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+function invFiltres(){
+  const q = INVS.q.trim();
+  return INVS.items.map((it, i) => ({ it, i })).filter(({ it }) => {
+    if (q) return invMatch(q, it.ref + ' ' + it.des);
+    const vu = !it.rec && (it.moi != null || it.autres.length > 0);
+    if (INVS.filtre === 'reste') return it.base && !vu && !it.rec;
+    if (INVS.filtre === 'rec') return it.rec;
+    if (INVS.filtre === 'miens') return it.moi != null;
+    return true;
+  }).sort((a, b) => String(a.it.des || a.it.ref).localeCompare(String(b.it.des || b.it.ref), 'fr'));
+}
+function invCarte(it, i){
+  const e = invEtat(it);
+  const tag = { rec: '⟳ à recompter', ok: '✓ compté', zero: '0 · absent', autre: '', vide: '' }[e];
+  const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(a.nom) + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
+  const fam = !it.base ? invFamilleDe(it.ref) : null;
+  const ailleurs = !it.base ? '<div class="inv-ailleurs">' + (fam && fam !== INVS.sess ? '📁 Article de la famille « ' + rxEsc(invLib(fam)) + ' » — rangé ici' : '➕ Hors liste de la famille') + '</div>' : '';
+  return '<div class="rx-card e-' + (e === 'autre' ? 'vide' : e) + '" data-i="' + i + '">'
+    + '<div class="rx-c-top"><div class="rx-c-des">' + rxEsc(it.des || it.ref || 'Article') + '</div>' + (tag ? '<span class="rx-tag e-' + e + '">' + tag + '</span>' : '') + '</div>'
+    + '<div class="rx-c-ref">' + rxEsc(it.ref) + (it.sync !== 'ok' ? ' · <span class="rx-pend">⏳</span>' : '') + '</div>'
+    + autres + ailleurs
+    + '<div class="inv-c-cpt">'
+    + '<div class="inv-mon">Mon compte<b>' + (it.moi == null ? '—' : rxFmt(it.moi)) + '</b>' + (it.moi && it.ab ? '<span style="color:#c62828;font-weight:700">dont ' + rxFmt(it.ab) + ' abîmé</span>' : '') + '</div>'
+    + '<button class="inv-saisir' + (it.moi != null && !it.rec ? ' mod' : '') + '" data-inva="saisir" data-i="' + i + '">' + (it.rec ? '⟳ Recompter' : it.moi != null ? '✎ Modifier / ajouter' : '＋ Saisir la quantité') + '</button>'
+    + (it.moi == null || it.rec ? '<button class="inv-abs" data-inva="absent" data-i="' + i + '" title="Je l\'ai cherché : il n\'y en a pas">0<br><small>absent</small></button>' : '')
+    + '<button class="rx-sm ' + (it.obs ? 'on' : '') + '" data-inva="obs" data-i="' + i + '" title="Remarque" style="height:52px">💬</button>'
+    + '</div>' + (it.obs ? '<div class="rx-c-obs">💬 ' + rxEsc(it.obs) + '</div>' : '') + '</div>';
+}
+function invRenderLignes(){
+  const box = document.getElementById('invList'); if (!box || !INVS || !INVS.charge) return;
+  const F = invFiltres(), q = INVS.q.trim();
+  let h = F.map(({ it, i }) => invCarte(it, i)).join('');
+  if (q.length >= 2) {
+    // Recherche dans tout le catalogue (articles d'autres familles ou sans stock Image)
+    const dans = new Set(INVS.items.map(it => it.k));
+    const C = (catalogueCache || []).filter(c => !dans.has(invK(c.ref)) && invMatch(q, c.ref + ' ' + c.designation)).slice(0, 15);
+    if (C.length) h += '<div class="inv-cat-h">Autres articles du catalogue</div>' + C.map(c => '<div class="inv-cat"><div><div class="d">' + rxEsc(c.designation || c.ref) + '</div><div class="r">' + rxEsc(c.ref) + '</div></div><button data-invcat="' + rxEsc(c.ref) + '">Compter</button></div>').join('');
+    if (!F.length && !C.length) h += '<div class="rx-vide">Aucun article ne correspond à « ' + rxEsc(q) + ' ».<br><button class="rx-btn" data-inv="nouveau" style="margin-top:12px">＋ Ajouter un article hors liste</button></div>';
+  } else if (!F.length) {
+    h = '<div class="rx-vide">' + (INVS.filtre === 'reste' ? '🎉 Tous les articles de la liste ont été comptés.<br>Vérifie les « ⟳ à recompter » puis touche « J\'ai fini cette famille ».' : INVS.filtre === 'rec' ? 'Plus rien à recompter. Merci !' : 'Rien dans ce filtre.') + '</div>';
+  }
+  box.innerHTML = h;
+}
+function invMajCarte(i){
+  const el = document.querySelector('#invList .rx-card[data-i="' + i + '"]');
+  if (el) { const t = document.createElement('div'); t.innerHTML = invCarte(INVS.items[i], i); el.replaceWith(t.firstChild); }
+  invRenderHead(); invMajSync();
+}
+function invMajSync(){
+  const el = document.getElementById('invSync'); if (!el || !INVS) return;
+  const n = INVS.items.filter(it => it.sync !== 'ok').length, err = INVS.items.some(it => it.sync === 'err');
+  el.className = 'rx-sync ' + (err ? 'err' : n ? 'att' : 'ok');
+  el.textContent = err ? '⚠ hors ligne · ' + n : n ? '⏳ ' + n : '✓ enregistré';
+}
+// Lecteur de douchette Bluetooth (tape le code + Entrée) ou saisie au clavier
+function invEntree(v){
+  const code = String(v || '').trim(); if (!code) return;
+  const k = invK(code), i = INVS.items.findIndex(it => it.k === k);
+  if (i >= 0) { INVS.q = ''; invRenderHead(); invRenderLignes(); invSheetQte(i); return; }
+  const c = lookupCatalogue(code);
+  if (c) { INVS.q = ''; invRenderHead(); invRenderLignes(); invAjouterCat(c.ref); return; }
+  const F = invFiltres();
+  if (F.length === 1) { INVS.q = ''; invRenderHead(); invRenderLignes(); invSheetQte(F[0].i); }
+}
+function invAjouterCat(ref){
+  const c = lookupCatalogue(ref); const k = invK(ref);
+  let i = INVS.items.findIndex(it => it.k === k);
+  if (i < 0) { INVS.items.push({ ref: c ? c.ref : ref, k, des: c ? (c.designation || '') : '', base: false, rec: false, moi: null, ab: 0, obs: '', autres: [], sync: 'ok' }); i = INVS.items.length - 1; }
+  INVS.q = ''; invRenderHead(); invRenderLignes(); invSheetQte(i);
+}
+function invClick(e){
+  if (!INVS) return;
+  const c = e.target.closest('[data-invcat]'); if (c) return invAjouterCat(c.dataset.invcat);
+  const b = e.target.closest('[data-inv],[data-inva],[data-invf]'); if (!b) return;
+  if (b.dataset.invf) { INVS.filtre = b.dataset.invf; INVS.q = ''; invRenderHead(); invRenderLignes(); document.getElementById('invList').scrollTop = 0; return; }
+  const a = b.dataset.inv;
+  if (a === 'fermer') return invFermer();
+  if (a === 'nouveau') return invSheetNouveau(INVS.q.trim());
+  if (a === 'terminer') return invTerminer();
+  if (a === 'cam') return invCamOuvrir();
+  const i = +b.dataset.i, it = INVS.items[i]; if (!it) return;
+  if (b.dataset.inva === 'saisir') invSheetQte(i);
+  else if (b.dataset.inva === 'absent') { invModifier(i, 0, 0, it.obs); showToast('0 noté pour ' + (it.des || it.ref)); }
+  else if (b.dataset.inva === 'obs') invSheetObs(i);
+}
+function invModifier(i, moi, ab, obs){
+  const it = INVS.items[i]; if (!it) return;
+  it.moi = Math.max(0, Math.round(moi * 1000) / 1000);
+  it.ab = Math.min(it.moi, Math.max(0, Math.round((ab || 0) * 1000) / 1000));
+  it.obs = String(obs || '').slice(0, 500);
+  if (it.rec) { it.rec = false; it.recFait = true; }
+  it.sync = 'att'; invDraftSauver(); invMajCarte(i); invPlanifier(it);
+}
+function invPlanifier(it){ clearTimeout(it._t); it._t = setTimeout(() => invEnvoyer(it), 800); }
+function invEnvoyer(it){
+  if (!INVS || !rxFlux('RECEPTION_LIGNE') || it.moi == null) return Promise.resolve();
+  const s = INVS.sess, nom = invNom(), v = { moi: it.moi, ab: it.ab, obs: it.obs };
+  const corps = (cle, q, ab, obs) => ({ Cle: cle, ID_Session: s.ID, Reference_Article: it.ref, Designation: it.des || '', Quantite_Scannee: q, Quantite_Abimee: ab,
+    Fournisseur: invLib(s), N_Commande: INV.camp || s.Conteneur || '', Observation: obs, Photo_B64: '', Photo_Nom: '' });
+  it.sync = 'env'; invMajSync();
+  invQueue = invQueue.then(() => rxPost('RECEPTION_LIGNE', corps(invCleMoi(s.ID, it.ref, nom), it.moi, it.ab, it.obs))
+    // Recomptage fait : on lève la demande sur la ligne de base
+    .then(() => it.recFait ? rxPost('RECEPTION_LIGNE', corps(invCleBase(s.ID, it.ref), 0, 0, 'Recompté par ' + nom + ' le ' + new Date().toLocaleDateString('fr-FR'))) : null)
+    .then(() => { if (it.moi === v.moi && it.ab === v.ab && it.obs === v.obs) { it.sync = 'ok'; it.recFait = false; } else invPlanifier(it); })
+    .catch(() => { it.sync = 'err'; invRetry(); })
+    .finally(() => { if (INVS && INVS.sess === s) { invDraftSauver(); invMajSync(); const i = INVS.items.indexOf(it); if (i >= 0 && it.sync === 'ok') { const el = document.querySelector('#invList .rx-card[data-i="' + i + '"] .rx-pend'); if (el) invMajCarte(i); } } })
+  ).then(() => new Promise(r => setTimeout(r, 120)));
+  return invQueue;
+}
+function invRetry(){
+  if (invRetryT) return;
+  invRetryT = setTimeout(() => { invRetryT = null; if (INVS) INVS.items.filter(it => it.sync === 'err' || it.sync === 'att').forEach(it => invEnvoyer(it)); }, 15000);
+}
+window.addEventListener('online', () => { if (INVS) INVS.items.filter(it => it.sync !== 'ok').forEach(it => invEnvoyer(it)); });
+
+// ── Panneau de saisie de la quantité ──
+function invSheetQte(i){
+  const it = INVS.items[i]; if (!it) return;
+  const deja = it.moi != null && !it.rec;
+  const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(a.nom) + ' (' + rxFmt(a.q) + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
+  rxSheet(rxEsc(it.des || it.ref),
+    '<div class="rx-sh-sub">' + rxEsc(it.ref) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
+    + (deja ? '<div class="rx-sh-etat" style="grid-template-columns:1fr"><div>Ton compte actuel<b>' + rxFmt(it.moi) + '</b></div></div>' : '')
+    + '<label class="rx-sh-lab">' + (deja ? 'Combien en as-tu trouvé en plus ?' : 'Combien en comptes-tu ?') + '</label>'
+    + '<input id="invShQ" class="rx-sh-in big" type="text" inputmode="decimal" autocomplete="off" placeholder="0">'
+    + '<div class="rx-sh-chips">' + [1, 5, 10, 20, 50, 100].map(n => '<button data-add="' + n + '">+' + n + '</button>').join('') + '</div>'
+    + '<div class="rx-sh-prev" id="invShPrev"></div>'
+    + '<label class="rx-sh-lab">Dont abîmés / invendables (facultatif)</label>'
+    + '<input id="invShAb" class="rx-sh-in" type="text" inputmode="decimal" autocomplete="off" value="' + (it.ab ? rxFmt(it.ab) : '') + '" placeholder="0">'
+    + '<button class="rx-sh-ok" data-sh="ok">' + (deja ? '＋ Ajouter à mon compte' : '✓ Enregistrer') + '</button>'
+    + (deja ? '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="total">Remplacer mon compte</button></div>' : ''),
+    ov => {
+      const q = ov.querySelector('#invShQ'), ab = ov.querySelector('#invShAb'), prev = ov.querySelector('#invShPrev');
+      const val = () => rxNum(q.value);
+      const maj = () => { const v = val(); prev.innerHTML = q.value.trim() === '' ? '' : deja ? 'Nouveau compte : <b>' + rxFmt(it.moi) + ' + ' + rxFmt(v) + ' = ' + rxFmt(it.moi + v) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>'; };
+      q.addEventListener('input', maj);
+      q.addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('[data-sh="ok"]').click(); });
+      ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { q.value = rxFmt(val() + (+b.dataset.add)); maj(); q.focus(); });
+      ov.querySelector('[data-sh="ok"]').onclick = () => {
+        if (q.value.trim() === '') { q.focus(); showToast('Tape la quantité (0 si absent)'); return; }
+        const v = val(), tot = deja ? it.moi + v : v, a = rxNum(ab.value);
+        if (a > tot) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
+        if (tot >= 10000 && !confirm('Quantité très élevée : ' + rxFmt(tot) + '. C\'est bien ça ?')) return;
+        invModifier(i, tot, a, it.obs); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot));
+        const qi = document.getElementById('invQ'); if (qi && INVS.q) { INVS.q = ''; invRenderHead(); invRenderLignes(); }
+      };
+      const t = ov.querySelector('[data-sh="total"]'); if (t) t.onclick = () => {
+        if (q.value.trim() === '') { showToast('Tape le nouveau total puis « Remplacer mon compte »'); q.focus(); return; }
+        const v = val(), a = rxNum(ab.value); if (a > v) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
+        if (!confirm('Remplacer ton compte (' + rxFmt(it.moi) + ') par ' + rxFmt(v) + ' ?')) return;
+        invModifier(i, v, a, it.obs); rxSheetFermer();
+      };
+      setTimeout(() => q.focus(), 60);
+    });
+}
+const INV_OBS = ['Abîmé', 'Rouillé', 'Emballage ouvert', 'Mal étiqueté', 'Rangé ailleurs', 'Ancien modèle', 'À vérifier'];
+function invSheetObs(i){
+  const it = INVS.items[i]; if (!it) return;
+  rxSheet('💬 Remarque', '<div class="rx-sh-sub"><b>' + rxEsc(it.des || it.ref) + '</b> · ' + rxEsc(it.ref) + '</div>'
+    + '<div class="rx-sh-chips wrap">' + INV_OBS.map(t => '<button data-t="' + rxEsc(t) + '">' + rxEsc(t) + '</button>').join('') + '</div>'
+    + '<textarea id="invShObs" class="rx-sh-in" rows="3" maxlength="500" placeholder="Ce que le bureau doit savoir">' + rxEsc(it.obs || '') + '</textarea>'
+    + '<button class="rx-sh-ok" data-sh="ok">Enregistrer la remarque</button>'
+    + (it.moi == null ? '<div class="rx-sh-sub" style="margin-top:8px">La remarque sera envoyée avec ta quantité.</div>' : ''),
+    ov => {
+      const ta = ov.querySelector('#invShObs');
+      ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const v = ta.value.trim(); if (!invNorm(v).includes(invNorm(b.dataset.t))) ta.value = (v ? v + ', ' : '') + b.dataset.t; });
+      ov.querySelector('[data-sh="ok"]').onclick = () => {
+        it.obs = ta.value.trim().slice(0, 500); rxSheetFermer();
+        if (it.moi != null) { it.sync = 'att'; invDraftSauver(); invMajCarte(i); invPlanifier(it); }
+        else { invMajCarte(i); invSheetQte(i); }
+      };
+    });
+}
+function invSheetNouveau(pref){
+  const estRef = pref && !/\s/.test(pref);
+  rxSheet('＋ Article hors liste', '<div class="rx-sh-sub">Un article trouvé ici qui n\'est pas dans la liste ni dans le catalogue. Le bureau le vérifiera.</div>'
+    + '<label class="rx-sh-lab">Référence (si visible)</label><input id="invNRef" class="rx-sh-in" type="text" autocomplete="off" value="' + rxEsc(estRef ? pref : '') + '" placeholder="ex. 140Y025">'
+    + '<label class="rx-sh-lab">Désignation *</label><input id="invNDes" class="rx-sh-in" type="text" autocomplete="off" value="' + rxEsc(estRef ? '' : (pref || '')) + '" placeholder="ex. Coude PVC 100 45°">'
+    + '<label class="rx-sh-lab">Quantité comptée *</label><input id="invNQ" class="rx-sh-in big" type="text" inputmode="decimal" placeholder="0">'
+    + '<button class="rx-sh-ok" data-sh="ok">Ajouter</button>',
+    ov => {
+      const r = ov.querySelector('#invNRef'), d = ov.querySelector('#invNDes'), q = ov.querySelector('#invNQ');
+      r.addEventListener('change', () => { const c = r.value.trim() ? lookupCatalogue(r.value.trim()) : null; if (c && !d.value.trim()) d.value = c.designation || ''; });
+      ov.querySelector('[data-sh="ok"]').onclick = () => {
+        if (!d.value.trim() && !r.value.trim()) { d.focus(); showToast('Indique au moins la désignation'); return; }
+        if (q.value.trim() === '') { q.focus(); showToast('Indique la quantité comptée'); return; }
+        const ref = r.value.trim() || ('SANSREF-' + invK(d.value).slice(0, 20) + '-' + Date.now().toString(36).slice(-4));
+        const k = invK(ref); let i = INVS.items.findIndex(it => it.k === k);
+        if (i < 0) { INVS.items.push({ ref, k, des: d.value.trim(), base: false, rec: false, moi: null, ab: 0, obs: r.value.trim() ? '' : 'Sans référence', autres: [], sync: 'ok' }); i = INVS.items.length - 1; }
+        INVS.q = ''; INVS.filtre = 'miens'; rxSheetFermer(); invRenderHead(); invRenderLignes();
+        invModifier(i, rxNum(q.value), 0, INVS.items[i].obs); showToast('Ajouté — le bureau le verra');
+      };
+      setTimeout(() => (estRef ? d : r).focus(), 60);
+    });
+}
+
+// ── Caméra (code-barres des étiquettes) ──
+function invCamOuvrir(){
+  if (typeof Html5Qrcode === 'undefined') { showToast('Caméra non disponible — tape la référence'); return; }
+  let ov = document.getElementById('invCamOv');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'invCamOv';
+    ov.innerHTML = '<div class="inv-cam-msg" id="invCamMsg">Vise le code-barres de l\'étiquette</div><div id="invCam"></div><div class="inv-cam-b"><button data-cam="x" style="background:#fff;color:#0a1f3d">✕ Fermer</button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('[data-cam="x"]').onclick = invCamFermer;
+  }
+  ov.style.display = 'flex';
+  invCamQr = new Html5Qrcode('invCam', { formatsToSupport: [Html5QrcodeSupportedFormats.CODE_128], verbose: false });
+  let pris = false;
+  invCamQr.start({ facingMode: 'environment' }, { fps: 10, qrbox: vw => { const w = Math.min(300, Math.floor(vw * 0.85)); return { width: w, height: Math.max(90, Math.floor(w * 0.5)) }; }, aspectRatio: 1.4 },
+    txt => { if (pris) return; pris = true; feedbackScan(); invCamFermer(); setTimeout(() => invTrouverCode(txt), 150); }, () => {})
+    .catch(() => { document.getElementById('invCamMsg').textContent = 'Caméra inaccessible — autorise l\'accès ou tape la référence.'; });
+}
+function invCamFermer(){
+  const ov = document.getElementById('invCamOv'); if (ov) ov.style.display = 'none';
+  if (invCamQr) { const q = invCamQr; invCamQr = null; q.stop().then(() => { try { q.clear(); } catch (e) {} }).catch(() => {}); }
+}
+function invTrouverCode(code){
+  if (!INVS) return;
+  const k = invK(code), i = INVS.items.findIndex(it => it.k === k);
+  if (i >= 0) return invSheetQte(i);
+  if (lookupCatalogue(code)) return invAjouterCat(code);
+  showToast('Code inconnu : ' + code); invSheetNouveau(String(code).trim());
+}
+
+// ── Fin de la famille ──
+function invTerminer(){
+  if (!INVS || !INVS.charge) return;
+  if (!rxFlux('RECEPTION_SESSION') || !rxFlux('RECEPTION_LIGNE')) { alert('Impossible de terminer : l\'inventaire n\'est pas encore activé (flux à configurer). Ton comptage est gardé sur l\'appareil.'); return; }
+  const st = invStats(), nom = invNom();
+  const nonVus = INVS.items.filter(it => it.base && !it.rec && it.moi == null && !it.autres.length);
+  const recs = INVS.items.filter(it => it.rec);
+  const autres = [...new Set(INVS.items.flatMap(it => it.autres.map(a => a.nom)))];
+  let ov = document.getElementById('rxValOv');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'rxValOv'; document.body.appendChild(ov); }
+  ov.className = 'rx-valov ' + (nonVus.length || recs.length ? 'rouge' : 'vert');
+  const li = arr => arr.slice(0, 40).map(it => '<li><b>' + rxEsc(it.des || it.ref) + '</b> <span>' + rxEsc(it.ref) + '</span></li>').join('') + (arr.length > 40 ? '<li>… et ' + (arr.length - 40) + ' autre(s)</li>' : '');
+  ov.innerHTML = '<div class="rx-valb"><div class="rx-valh">' + (nonVus.length || recs.length ? '🟠 Famille presque terminée' : '🟢 Tous les articles sont comptés') + '</div>'
+    + '<div class="rx-vals">' + rxEsc(invLib(INVS.sess)) + ' · tu as compté <b>' + st.miens + '</b> article(s), ' + rxFmt(st.unites) + ' unité(s)' + (st.horsListe ? ' · ' + st.horsListe + ' hors liste' : '') + '</div>'
+    + (autres.length ? '<div class="rx-valg man"><h4>👥 ' + rxEsc(autres.join(', ')) + ' compte(nt) aussi cette famille</h4><div style="font-size:13.5px">Vérifie avec eux qu\'ils ont fini avant de terminer.</div></div>' : '')
+    + (recs.length ? '<div class="rx-valg exc"><h4>⟳ Encore à recompter (' + recs.length + ')</h4><ul>' + li(recs) + '</ul></div>' : '')
+    + (nonVus.length ? '<div class="rx-valg man"><h4>Pas trouvés (' + nonVus.length + ')</h4><ul>' + li(nonVus) + '</ul></div>'
+      + '<label class="rx-chk"><input type="checkbox" id="invConf"> J\'ai bien cherché : ces ' + nonVus.length + ' article(s) ne sont pas en rayon (le bureau les comptera à 0)</label>' : '')
+    + '<div class="rx-valbtn"><button class="rx-b2" id="invNon">Continuer à compter</button><button class="rx-b1" id="invOui">✓ Terminer la famille</button></div></div>';
+  ov.style.display = 'flex';
+  document.getElementById('invNon').onclick = () => { ov.style.display = 'none'; INVS.filtre = nonVus.length ? 'reste' : INVS.filtre; invRenderHead(); invRenderLignes(); };
+  document.getElementById('invOui').onclick = () => {
+    if (recs.length && !confirm(recs.length + ' article(s) restent à recompter. Terminer quand même ?')) return;
+    if (nonVus.length && !document.getElementById('invConf').checked) { showToast('Coche la confirmation des articles pas trouvés'); return; }
+    const btn = document.getElementById('invOui'); btn.disabled = true; btn.textContent = '⏳ Envoi…';
+    const s = INVS.sess;
+    INVS.items.forEach(it => clearTimeout(it._t));
+    INVS.items.filter(it => it.sync !== 'ok').forEach(it => invEnvoyer(it));
+    const resume = '<p>Inventaire <b>' + rxEsc(INV.camp) + '</b> — famille <b>' + rxEsc(invLib(s)) + '</b> terminée par <b>' + rxEsc(nom) + '</b>.</p><p>' + st.faits + '/' + st.total + ' articles de la liste comptés · ' + nonVus.length + ' pas trouvé(s) · ' + st.horsListe + ' hors liste.</p>';
+    invQueue.then(() => rxPost('RECEPTION_SESSION', Object.assign(rxCorpsSession({ action: 'valider', ID_Session: s.ID, Magasinier: choiceValue(s.Magasinier) || nom, Repris_Par: nom,
+        Nb_Unites: st.unites, Nb_Ecarts: nonVus.length, Nb_Abimes: st.ab, Conteneur: INV.camp, Fournisseur: invLib(s),
+        Sujet: 'Inventaire ' + INV.camp + ' — ' + invLib(s) + ' terminée par ' + nom, Resume: resume }), { SansMail: true })))
+      .then(() => {
+        if (INVS && INVS.items.some(it => it.sync === 'err')) throw new Error('lignes');
+        try { localStorage.removeItem(invDraftKey(s.ID)); } catch (e) {}
+        s.Statut = INV_FAIT; ov.style.display = 'none';
+        showToast('✅ Famille terminée — merci !'); invFermer();
+      })
+      .catch(() => { btn.disabled = false; btn.textContent = '✓ Terminer la famille'; showToast('🔴 Envoi incomplet (connexion) — réessaie, rien n\'est perdu.'); });
+  };
 }
 
 </script>
