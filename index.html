@@ -551,6 +551,8 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .rx-gr{color:#0e2d57;font-family:inherit}
 
 /* ═══ INVENTAIRE ANNUEL (comptage par famille, à l'aveugle) ═══ */
+.inv-oeil{flex:none;width:44px;height:44px;border:2px solid #cbd5e1;background:#fff;border-radius:10px;font-size:20px;cursor:pointer;margin-right:-4px}
+.inv-apercu{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #e2e8f0}.inv-apercu .d{font-weight:700;font-size:13.5px}.inv-apercu .r{font-size:12px;color:#64748b;font-family:ui-monospace,Consolas,monospace}.inv-apercu .q{text-align:right;font-size:12.5px;white-space:nowrap}
 .inv-pre{font-size:13px;color:#14532d;background:#dcfce7;border-radius:8px;padding:5px 9px;margin:-2px 0 8px}.inv-pre span{color:#166534;font-size:12px}.inv-pre div{font-size:12px;margin-top:2px}
 .inv-saisir.inv-conf{background:#2e7d32;font-size:20px;line-height:1.05;white-space:nowrap}.inv-saisir.inv-conf small{display:block;font-size:11px;font-weight:600}
 
@@ -4987,6 +4989,7 @@ function invRenderAccueil(){
     return '<div class="inv-fam"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
       + '<div class="inv-fam-s">' + chip + (e.rec ? '<span class="rx-chip inv-chip-rec">⟳ ' + e.rec + ' à recompter</span>' : '') + '<span>' + e.faits + '/' + e.total + ' articles</span></div>'
       + '<div class="rx-prog"><span style="width:' + pct + '%"></span></div></div>'
+      + '<button class="inv-oeil" data-invvoir="' + s.ID + '" title="Voir les articles de la famille">👁</button>'
       + '<button class="rx-btn' + (act === 'comp' || act === 'rejoindre' ? ' alt' : '') + '" data-invact="' + act + '" data-sid="' + s.ID + '" ' + (nom ? '' : 'disabled') + '>' + (nom ? btn : 'Ton nom ↑') + '</button></div>';
   }).join('') + '</div>';
   root.innerHTML = h; invBindAccueil(root);
@@ -5003,6 +5006,7 @@ function invBindAccueil(root){
       try { localStorage.setItem('rp_inv_nom', sel.join('-')); } catch (x) {} invRenderAccueil(); return;
     }
     if (e.target.closest('[data-inv="maj"]')) { invCharger(); return; }
+    const v = e.target.closest('[data-invvoir]'); if (v) { const s = INV.fiches.find(x => String(x.ID) === v.dataset.invvoir); if (s) invVoirFamille(s); return; }
     const b = e.target.closest('[data-invact]'); if (!b || b.disabled) return;
     const s = INV.fiches.find(x => String(x.ID) === b.dataset.sid); if (!s) return;
     const act = b.dataset.invact, nom = invNom();
@@ -5024,6 +5028,23 @@ function invBindAccueil(root){
 }
 
 // ── Écran de comptage ──
+// ── 👁 Aperçu d'une famille (lecture seule, sans la prendre) ──
+function invVoirFamille(s){
+  const items = invItemsDe(s, INV.lignes).filter(it => it.base || it.moi != null || it.autres.length)
+    .sort((a, b) => String(a.des || a.ref).localeCompare(String(b.des || b.ref), 'fr'));
+  const vu = it => !it.rec && (it.moi != null || it.autres.length > 0);
+  const tous = it => [...(it.moi != null ? [{ nom: invNom(), q: it.moi }] : []), ...it.autres];
+  const n = items.filter(vu).length;
+  const ligne = it => '<div class="inv-apercu"><div><div class="d">' + rxEsc(it.des || it.ref) + '</div><div class="r">' + rxEsc(it.ref) + '</div></div>'
+    + '<div class="q">' + (it.rec ? '<span class="rx-tag e-rec">⟳ à recompter</span>' : vu(it) ? tous(it).map(a => rxEsc(invAff(a.nom)) + ' : <b>' + rxFmt(a.q) + '</b>').join('<br>') : '<span style="color:#94a3b8">à compter</span>') + '</div></div>';
+  rxSheet('👁 ' + rxEsc(invLib(s)),
+    '<div class="rx-sh-sub">' + items.length + ' article(s) · ' + n + ' compté(s) · ' + (items.length - n) + ' restant(s)</div>'
+    + '<input class="rx-q" id="invApQ" type="search" placeholder="🔎 Chercher dans la famille" style="margin:6px 0 8px">'
+    + '<div id="invApL" style="max-height:60vh;overflow:auto">' + (items.map(ligne).join('') || '<div class="rx-vide">Aucun article.</div>') + '</div>',
+    ov => { const q = ov.querySelector('#invApQ'), L = ov.querySelector('#invApL');
+      q.addEventListener('input', () => { const t = q.value.trim(); L.innerHTML = items.filter(it => !t || invMatch(t, it.ref + ' ' + it.des)).map(ligne).join('') || '<div class="rx-vide">Rien ne correspond.</div>'; }); });
+}
+
 function invDraftKey(sid){ return 'inv_draft_' + sid + '_' + invNom(); }
 function invDraftSauver(){
   if (!INVS) return;
