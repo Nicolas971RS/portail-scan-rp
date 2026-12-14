@@ -551,6 +551,9 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .rx-gr{color:#0e2d57;font-family:inherit}
 
 /* ═══ INVENTAIRE ANNUEL (comptage par famille, à l'aveugle) ═══ */
+.inv-pre{font-size:13px;color:#14532d;background:#dcfce7;border-radius:8px;padding:5px 9px;margin:-2px 0 8px}.inv-pre span{color:#166534;font-size:12px}.inv-pre div{font-size:12px;margin-top:2px}
+.inv-saisir.inv-conf{background:#2e7d32;font-size:20px;line-height:1.05;white-space:nowrap}.inv-saisir.inv-conf small{display:block;font-size:11px;font-weight:600}
+
 .inv-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
 .inv-h1{font-weight:800;font-size:19px;color:var(--navy);margin:0 0 2px}.inv-sub{font-size:12.5px;color:#64748b;line-height:1.45}
 .inv-noms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -4861,6 +4864,22 @@ let INV = { camp: '', fiches: [], lignes: [], charge: false, err: '', enCours: f
 let INVS = null;                 // écran de comptage ouvert : { sess, items, filtre, q }
 let invQueue = Promise.resolve(), invRetryT = null, invAutoT = null, invAutresT = null, invCamQr = null;
 const invNom = () => { try { return localStorage.getItem('rp_inv_nom') || ''; } catch (e) { return ''; } };
+const invMembres = k => String(k || '').split('-').filter(Boolean);
+const invAff = k => invMembres(k).join(' & ');
+const invPremier = () => invMembres(invNom())[0] || '';
+const invEstPre = () => /^PRE/i.test(INV.camp || '');
+// Précomptage repris dans l'inventaire : Observation de la ligne de base « PRÉCOMPTAGE 12 (Aristide & Saïd) — remarque »
+function invPre(l){ const m = /^PR[ÉE]COMPTAGE\s+(-?[\d.,]+)\s*(?:\(([^)]*)\))?\s*(?:—\s*(.*))?$/i.exec(String(l && l.Observation || '').trim()); return m ? { q: rxNum(m[1]), qui: m[2] || '', obs: m[3] || '' } : null; }
+// Articles ayant la même désignation sous un autre code (catalogue)
+let invJumIx = null;
+function invJumeaux(ref, des){
+  if (!catalogueCache || !catalogueCache.length || !des) return [];
+  if (!invJumIx || invJumIx.n !== catalogueCache.length) {
+    const M = new Map(); catalogueCache.forEach(c => { const d = invNorm(c.designation).replace(/[^a-z0-9]/g, ''); if (!d) return; if (!M.has(d)) M.set(d, []); M.get(d).push(c.ref); });
+    invJumIx = { n: catalogueCache.length, M };
+  }
+  const k = invK(ref); return (invJumIx.M.get(invNorm(des).replace(/[^a-z0-9]/g, '')) || []).filter(r => invK(r) !== k);
+}
 const invK = r => normRef(r);
 const invCleBase = (sid, ref) => 'INV-' + sid + '-' + invK(ref);
 const invCleMoi = (sid, ref, nom) => invCleBase(sid, ref) + '~' + nom;
@@ -4939,10 +4958,12 @@ const invLib = s => String(s && (s.Fournisseur || s.Numero_BL || s.Title) || 'Fa
 function invRenderAccueil(){
   const root = document.getElementById('invRoot'); if (!root) return;
   const nom = invNom();
-  const noms = '<div class="inv-noms">' + INV_PERSONNES.map(n => '<div class="pill' + (n === nom ? ' selected' : '') + '" data-invnom="' + rxEsc(n) + '">' + rxEsc(n) + '</div>').join('') + '</div>';
-  let h = '<div class="inv-card"><div class="inv-h1">📋 Inventaire ' + rxEsc(INV.camp || '') + '</div>'
-    + '<div class="inv-sub">Choisis une famille, compte ce que tu vois et tape la quantité. Le stock Image n\'est pas affiché : compte ce qui est réellement là.</div>'
-    + '<div class="inv-sub" style="margin-top:10px;font-weight:700;color:#334155">Qui compte sur cet appareil ?</div>' + noms + '</div>';
+  const sel = invMembres(nom);
+  const noms = '<div class="inv-noms">' + INV_PERSONNES.map(n => '<div class="pill' + (sel.includes(n) ? ' selected' : '') + '" data-invnom="' + rxEsc(n) + '">' + rxEsc(n) + '</div>').join('') + '</div>'
+    + (sel.length ? '<div class="inv-sub" style="margin-top:6px">Équipe : <b>' + rxEsc(invAff(nom)) + '</b>' + (sel.length < 2 ? ' · touche un 2ᵉ nom pour compter à deux' : '') + '</div>' : '');
+  let h = '<div class="inv-card"><div class="inv-h1">📋 ' + (invEstPre() ? 'Précomptage ' : 'Inventaire ') + rxEsc(INV.camp || '') + '</div>'
+    + '<div class="inv-sub">' + (invEstPre() ? 'Précomptage avant le jour J : compte ce que tu vois et tape la quantité. Le jour de l\'inventaire, tu retrouveras ton précomptage et tu n\'auras qu\'à le confirmer ou le corriger.' : 'Choisis une famille, compte ce que tu vois et tape la quantité. Le stock Image n\'est pas affiché : compte ce qui est réellement là.') + '</div>'
+    + '<div class="inv-sub" style="margin-top:10px;font-weight:700;color:#334155">Qui compte sur cet appareil ? (1 ou 2 personnes)</div>' + noms + '</div>';
   if (INV.err) h += '<div class="rx-off" style="border-radius:10px;margin-bottom:12px">' + rxEsc(INV.err) + '</div>';
   if (!INV.charge) { root.innerHTML = h + '<div class="rx-vide">Chargement des familles…</div>'; invBindAccueil(root); return; }
   if (!INV.fiches.length) { root.innerHTML = h + '<div class="rx-vide">Aucun inventaire en cours.<br>Le bureau prépare les familles depuis le Portail Achats.</div>'; invBindAccueil(root); return; }
@@ -4958,10 +4979,10 @@ function invRenderAccueil(){
   E.sort((a, b) => ordre(a) - ordre(b) || invLib(a.s).localeCompare(invLib(b.s)));
   h += '<div class="inv-card" style="padding-top:6px">' + E.map(({ s, e }) => {
     const st = choiceValue(s.Statut), pct = e.total ? Math.round(e.faits / e.total * 100) : 0;
-    const moi = nom && (e.noms.includes(nom) || choiceValue(s.Magasinier) === nom);
+    const moi = nom && (e.noms.includes(nom) || (invMembres(nom).length === 1 && choiceValue(s.Magasinier) === nom));
     let chip, btn, act;
     if (e.fait) { chip = '<span class="rx-chip ok">✓ terminée' + (choiceValue(s.Repris_Par) || choiceValue(s.Magasinier) ? ' · ' + rxEsc(choiceValue(s.Repris_Par) || choiceValue(s.Magasinier)) : '') + '</span>'; btn = e.rec ? 'Recompter' : 'Compléter'; act = e.rec ? 'rec' : 'comp'; }
-    else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : 'Rejoindre'; act = moi ? 'ouvrir' : 'rejoindre'; }
+    else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms.map(invAff) : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : 'Rejoindre'; act = moi ? 'ouvrir' : 'rejoindre'; }
     else { chip = '<span class="rx-chip att">libre</span>'; btn = 'Commencer'; act = 'prendre'; }
     return '<div class="inv-fam"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
       + '<div class="inv-fam-s">' + chip + (e.rec ? '<span class="rx-chip inv-chip-rec">⟳ ' + e.rec + ' à recompter</span>' : '') + '<span>' + e.faits + '/' + e.total + ' articles</span></div>'
@@ -4974,21 +4995,27 @@ function invBindAccueil(root){
   if (root._inv) return; root._inv = true;
   root.addEventListener('click', e => {
     const p = e.target.closest('[data-invnom]');
-    if (p) { try { localStorage.setItem('rp_inv_nom', p.dataset.invnom); } catch (x) {} invRenderAccueil(); return; }
+    if (p) {
+      const n = p.dataset.invnom; let sel = invMembres(invNom());
+      if (sel.includes(n)) sel = sel.filter(x => x !== n);
+      else { sel.push(n); if (sel.length > 2) sel = sel.slice(-2); }
+      sel.sort((a, b) => INV_PERSONNES.indexOf(a) - INV_PERSONNES.indexOf(b));
+      try { localStorage.setItem('rp_inv_nom', sel.join('-')); } catch (x) {} invRenderAccueil(); return;
+    }
     if (e.target.closest('[data-inv="maj"]')) { invCharger(); return; }
     const b = e.target.closest('[data-invact]'); if (!b || b.disabled) return;
     const s = INV.fiches.find(x => String(x.ID) === b.dataset.sid); if (!s) return;
     const act = b.dataset.invact, nom = invNom();
     if (act === 'rejoindre') {
-      const e2 = invEtatFiche(s), qui = e2.noms.length ? e2.noms.join(', ') : choiceValue(s.Magasinier);
+      const e2 = invEtatFiche(s), qui = e2.noms.length ? e2.noms.map(invAff).join(', ') : choiceValue(s.Magasinier);
       if (!confirm((qui || 'Un collègue') + ' compte déjà cette famille.\n\nMettez-vous d\'accord sur qui fait quel endroit : si vous comptez tous les deux le même rayon, les quantités s\'additionnent et seront fausses.\n\nRejoindre ?')) return;
     }
     if (act === 'comp' && !confirm('Cette famille est déjà terminée.\n\nL\'ouvrir seulement pour ajouter des articles trouvés après coup. Continuer ?')) return;
     if (act === 'prendre') {
       if (!rxFlux('RECEPTION_SESSION')) { alert('Inventaire pas encore activé sur ce portail (flux à configurer par Nicolas).'); return; }
       b.disabled = true; b.textContent = '…';
-      rxPost('RECEPTION_SESSION', rxCorpsSession({ action: 'prendre', ID_Session: s.ID, Magasinier: nom }))
-        .then(() => { s.Statut = 'En cours de scan'; s.Magasinier = nom; invOuvrir(s, act === 'rec' ? 'rec' : 'compter'); })
+      rxPost('RECEPTION_SESSION', rxCorpsSession({ action: 'prendre', ID_Session: s.ID, Magasinier: invPremier() }))
+        .then(() => { s.Statut = 'En cours de scan'; s.Magasinier = invPremier(); invOuvrir(s, act === 'rec' ? 'rec' : 'compter'); })
         .catch(() => { b.disabled = false; b.textContent = 'Commencer'; showToast('🔴 Pas de connexion — réessaie.'); });
       return;
     }
@@ -5012,7 +5039,7 @@ function invItemsDe(s, lignes){
     const c = invCle(l.Title); if (!c) return;
     const it = get(c.ref, l);
     if (!it.des && l.Designation) it.des = l.Designation;
-    if (!c.nom) { it.base = true; it.rec = invRecompter(l); it.recTxt = l.Observation || ''; return; }
+    if (!c.nom) { it.base = true; it.rec = invRecompter(l); it.recTxt = l.Observation || ''; const pr = invPre(l); if (pr) it.pre = pr; return; }
     const q = rxNum(l.Quantite_Scannee), ab = rxNum(l.Quantite_Abimee);
     if (c.nom === nom) { it.moi = q; it.ab = ab; it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : (l.Observation || ''); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
     else it.autres.push({ nom: c.nom, q, ab, remplace: /^Remplacé par recomptage/i.test(l.Observation || '') });
@@ -5098,7 +5125,7 @@ function invStats(){
 function invRender(){
   const ov = document.getElementById('invScreen'); if (!ov || !INVS) return;
   const s = INVS.sess, off = !rxFlux('RECEPTION_LIGNE');
-  ov.innerHTML = '<div class="rx-top"><button class="rx-back" data-inv="fermer">‹</button><div class="rx-tt"><div class="rx-t1">' + rxEsc(invLib(s)) + '</div><div class="rx-t2">📋 ' + rxEsc(INV.camp || s.Conteneur || '') + ' · ' + rxEsc(invNom()) + '</div></div><div id="invSync" class="rx-sync"></div></div>'
+  ov.innerHTML = '<div class="rx-top"><button class="rx-back" data-inv="fermer">‹</button><div class="rx-tt"><div class="rx-t1">' + rxEsc(invLib(s)) + '</div><div class="rx-t2">📋 ' + rxEsc(INV.camp || s.Conteneur || '') + ' · ' + rxEsc(invAff(invNom())) + '</div></div><div id="invSync" class="rx-sync"></div></div>'
     + (off ? '<div class="rx-off">⚠️ Inventaire pas encore activé (flux à configurer) : ton comptage reste sur l\'appareil, rien n\'est envoyé.</div>' : '')
     + '<div id="invHead" class="rx-head"></div>'
     + '<div id="invList" class="rx-list">' + (INVS.charge ? '' : '<div class="rx-vide">Chargement des articles…</div>') + '</div>'
@@ -5131,16 +5158,20 @@ function invFiltres(){
 function invCarte(it, i){
   const e = invEtat(it);
   const tag = { rec: '⟳ à recompter', ok: '✓ compté', zero: '0 · absent', autre: '', vide: '' }[e];
-  const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(a.nom) + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
+  const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
   const fam = !it.base ? invFamilleDe(it.ref) : null;
+  const jum = invJumeaux(it.ref, it.des);
+  const jumH = jum.length ? '<div class="inv-ailleurs">🔁 Même désignation que la réf. <b>' + jum.map(rxEsc).join(', ') + '</b> : compte tout sur une seule réf. et note-le en remarque</div>' : '';
+  const preH = it.pre && it.moi == null && !it.rec ? '<div class="inv-pre">📝 Précompté : <b>' + rxFmt(it.pre.q) + '</b>' + (it.pre.qui ? ' <span>(' + rxEsc(it.pre.qui) + ')</span>' : '') + (it.pre.obs ? '<div>💬 ' + rxEsc(it.pre.obs) + '</div>' : '') + '</div>' : '';
   const ailleurs = !it.base ? '<div class="inv-ailleurs">' + (fam && fam !== INVS.sess ? '📁 Article de la famille « ' + rxEsc(invLib(fam)) + ' » — rangé ici' : '➕ Hors liste de la famille') + '</div>' : '';
   return '<div class="rx-card e-' + (e === 'autre' ? 'vide' : e) + '" data-i="' + i + '">'
     + '<div class="rx-c-top"><div class="rx-c-des">' + rxEsc(it.des || it.ref || 'Article') + '</div>' + (tag ? '<span class="rx-tag e-' + e + '">' + tag + '</span>' : '') + '</div>'
     + '<div class="rx-c-ref">' + rxEsc(it.ref) + (it.sync !== 'ok' ? ' · <span class="rx-pend">⏳</span>' : '') + '</div>'
-    + autres + ailleurs
+    + preH + autres + ailleurs + jumH
     + '<div class="inv-c-cpt">'
-    + '<div class="inv-mon">Mon compte<b>' + (it.moi == null ? '—' : rxFmt(it.moi)) + '</b>' + (it.moi && it.ab ? '<span style="color:#c62828;font-weight:700">dont ' + rxFmt(it.ab) + ' abîmé</span>' : '') + '</div>'
-    + '<button class="inv-saisir' + (it.moi != null && !it.rec ? ' mod' : '') + '" data-inva="saisir" data-i="' + i + '">' + (it.rec ? '⟳ Recompter' : it.moi != null ? '✎ Modifier / ajouter' : '＋ Saisir la quantité') + '</button>'
+    + (preH ? '' : '<div class="inv-mon">Mon compte<b>' + (it.moi == null ? '—' : rxFmt(it.moi)) + '</b>' + (it.moi && it.ab ? '<span style="color:#c62828;font-weight:700">dont ' + rxFmt(it.ab) + ' abîmé</span>' : '') + '</div>')
+    + (preH ? '<button class="inv-saisir inv-conf" data-inva="confirmer" data-i="' + i + '">✓ ' + rxFmt(it.pre.q) + '<small>c\'est bon, je confirme</small></button><button class="inv-abs" data-inva="saisir" data-i="' + i + '">✎<br><small>corriger</small></button>'
+      : '<button class="inv-saisir' + (it.moi != null && !it.rec ? ' mod' : '') + '" data-inva="saisir" data-i="' + i + '">' + (it.rec ? '⟳ Recompter' : it.moi != null ? '✎ Modifier / ajouter' : '＋ Saisir la quantité') + '</button>')
     + (it.moi == null || it.rec ? '<button class="inv-abs" data-inva="absent" data-i="' + i + '" title="Je l\'ai cherché : il n\'y en a pas">0<br><small>absent</small></button>' : '')
     + '<button class="rx-sm ' + (it.obs ? 'on' : '') + '" data-inva="obs" data-i="' + i + '" title="Remarque" style="height:52px">💬</button>'
     + '</div>' + (it.obs ? '<div class="rx-c-obs">💬 ' + rxEsc(it.obs) + '</div>' : '') + '</div>';
@@ -5200,6 +5231,7 @@ function invClick(e){
   const i = +b.dataset.i, it = INVS.items[i]; if (!it) return;
   if (b.dataset.inva === 'saisir') invSheetQte(i);
   else if (b.dataset.inva === 'absent') { invModifier(i, 0, 0, it.obs); showToast('0 noté pour ' + (it.des || it.ref)); }
+  else if (b.dataset.inva === 'confirmer' && it.pre) { invModifier(i, it.pre.q, 0, it.obs); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(it.pre.q) + ' confirmé'); }
   else if (b.dataset.inva === 'obs') invSheetObs(i);
 }
 function invModifier(i, moi, ab, obs){
@@ -5236,9 +5268,11 @@ window.addEventListener('online', () => { if (INVS) INVS.items.filter(it => it.s
 function invSheetQte(i){
   const it = INVS.items[i]; if (!it) return;
   const deja = it.moi != null && !it.rec;
-  const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(a.nom) + ' (' + rxFmt(a.q) + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
+  const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' (' + rxFmt(a.q) + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
   rxSheet(rxEsc(it.des || it.ref),
     '<div class="rx-sh-sub">' + rxEsc(it.ref) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
+    + (it.pre && !deja && !it.rec ? '<div class="inv-pre" style="margin:0 0 8px">📝 Précompté : <b>' + rxFmt(it.pre.q) + '</b>' + (it.pre.obs ? ' — ' + rxEsc(it.pre.obs) : '') + ' · tape ce que tu trouves aujourd\'hui</div>' : '')
+    + (invJumeaux(it.ref, it.des).length ? '<div class="inv-ailleurs" style="margin:0 0 8px">🔁 Même désignation que la réf. ' + invJumeaux(it.ref, it.des).map(rxEsc).join(', ') + '</div>' : '')
     + (deja ? '<div class="rx-sh-etat" style="grid-template-columns:1fr"><div>Ton compte actuel<b>' + rxFmt(it.moi) + '</b></div></div>' : '')
     + '<label class="rx-sh-lab">' + (deja ? 'Combien en as-tu trouvé en plus ?' : 'Combien en comptes-tu ?') + '</label>'
     + '<input id="invShQ" class="rx-sh-in big" type="text" inputmode="decimal" autocomplete="off" placeholder="0">'
@@ -5246,10 +5280,15 @@ function invSheetQte(i){
     + '<div class="rx-sh-prev" id="invShPrev"></div>'
     + '<label class="rx-sh-lab">Dont abîmés / invendables (facultatif)</label>'
     + '<input id="invShAb" class="rx-sh-in" type="text" inputmode="decimal" autocomplete="off" value="' + (it.ab ? rxFmt(it.ab) : '') + '" placeholder="0">'
+    + '<label class="rx-sh-lab">💬 Remarque (facultatif)</label>'
+    + '<div class="rx-sh-chips wrap">' + INV_OBS.map(t => '<button data-t="' + rxEsc(t) + '">' + rxEsc(t) + '</button>').join('') + '</div>'
+    + '<textarea id="invShObs" class="rx-sh-in" rows="2" maxlength="500" placeholder="ex. compté avec la réf. 010225, 2 barres au fond de la cour…">' + rxEsc(it.obs || '') + '</textarea>'
     + '<button class="rx-sh-ok" data-sh="ok">' + (deja ? '＋ Ajouter à mon compte' : '✓ Enregistrer') + '</button>'
     + (deja ? '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="total">Remplacer mon compte</button></div>' : ''),
     ov => {
-      const q = ov.querySelector('#invShQ'), ab = ov.querySelector('#invShAb'), prev = ov.querySelector('#invShPrev');
+      const q = ov.querySelector('#invShQ'), ab = ov.querySelector('#invShAb'), prev = ov.querySelector('#invShPrev'), ta = ov.querySelector('#invShObs');
+      const obs = () => ta.value.trim().slice(0, 500);
+      ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const v = ta.value.trim(); if (!invNorm(v).includes(invNorm(b.dataset.t))) ta.value = (v ? v + ', ' : '') + b.dataset.t; });
       const val = () => rxNum(q.value);
       const maj = () => { const v = val(); prev.innerHTML = q.value.trim() === '' ? '' : deja ? 'Nouveau compte : <b>' + rxFmt(it.moi) + ' + ' + rxFmt(v) + ' = ' + rxFmt(it.moi + v) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>'; };
       q.addEventListener('input', maj);
@@ -5260,14 +5299,14 @@ function invSheetQte(i){
         const v = val(), tot = deja ? it.moi + v : v, a = rxNum(ab.value);
         if (a > tot) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (tot >= 10000 && !confirm('Quantité très élevée : ' + rxFmt(tot) + '. C\'est bien ça ?')) return;
-        invModifier(i, tot, a, it.obs); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot));
+        invModifier(i, tot, a, obs()); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot));
         const qi = document.getElementById('invQ'); if (qi && INVS.q) { INVS.q = ''; invRenderHead(); invRenderLignes(); }
       };
       const t = ov.querySelector('[data-sh="total"]'); if (t) t.onclick = () => {
         if (q.value.trim() === '') { showToast('Tape le nouveau total puis « Remplacer mon compte »'); q.focus(); return; }
         const v = val(), a = rxNum(ab.value); if (a > v) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (!confirm('Remplacer ton compte (' + rxFmt(it.moi) + ') par ' + rxFmt(v) + ' ?')) return;
-        invModifier(i, v, a, it.obs); rxSheetFermer();
+        invModifier(i, v, a, obs()); rxSheetFermer();
       };
       setTimeout(() => q.focus(), 60);
     });
@@ -5349,7 +5388,7 @@ function invTerminer(){
   const st = invStats(), nom = invNom();
   const nonVus = INVS.items.filter(it => it.base && !it.rec && it.moi == null && !it.autres.length);
   const recs = INVS.items.filter(it => it.rec);
-  const autres = [...new Set(INVS.items.flatMap(it => it.autres.map(a => a.nom)))];
+  const autres = [...new Set(INVS.items.flatMap(it => it.autres.map(a => invAff(a.nom))))];
   let ov = document.getElementById('rxValOv');
   if (!ov) { ov = document.createElement('div'); ov.id = 'rxValOv'; document.body.appendChild(ov); }
   ov.className = 'rx-valov ' + (nonVus.length || recs.length ? 'rouge' : 'vert');
@@ -5370,10 +5409,10 @@ function invTerminer(){
     const s = INVS.sess;
     INVS.items.forEach(it => clearTimeout(it._t));
     INVS.items.filter(it => it.sync !== 'ok').forEach(it => invEnvoyer(it));
-    const resume = '<p>Inventaire <b>' + rxEsc(INV.camp) + '</b> — famille <b>' + rxEsc(invLib(s)) + '</b> terminée par <b>' + rxEsc(nom) + '</b>.</p><p>' + st.faits + '/' + st.total + ' articles de la liste comptés · ' + nonVus.length + ' pas trouvé(s) · ' + st.horsListe + ' hors liste.</p>';
-    invQueue.then(() => rxPost('RECEPTION_SESSION', Object.assign(rxCorpsSession({ action: 'valider', ID_Session: s.ID, Magasinier: choiceValue(s.Magasinier) || nom, Repris_Par: nom,
+    const resume = '<p>Inventaire <b>' + rxEsc(INV.camp) + '</b> — famille <b>' + rxEsc(invLib(s)) + '</b> terminée par <b>' + rxEsc(invAff(nom)) + '</b>.</p><p>' + st.faits + '/' + st.total + ' articles de la liste comptés · ' + nonVus.length + ' pas trouvé(s) · ' + st.horsListe + ' hors liste.</p>';
+    invQueue.then(() => rxPost('RECEPTION_SESSION', Object.assign(rxCorpsSession({ action: 'valider', ID_Session: s.ID, Magasinier: choiceValue(s.Magasinier) || invPremier(), Repris_Par: invPremier(),
         Nb_Unites: st.unites, Nb_Ecarts: nonVus.length, Nb_Abimes: st.ab, Conteneur: INV.camp, Fournisseur: invLib(s),
-        Sujet: 'Inventaire ' + INV.camp + ' — ' + invLib(s) + ' terminée par ' + nom, Resume: resume }), { SansMail: true })))
+        Sujet: 'Inventaire ' + INV.camp + ' — ' + invLib(s) + ' terminée par ' + invAff(nom), Resume: resume }), { SansMail: true })))
       .then(() => {
         if (INVS && INVS.items.some(it => it.sync === 'err')) throw new Error('lignes');
         try { localStorage.removeItem(invDraftKey(s.ID)); } catch (e) {}
