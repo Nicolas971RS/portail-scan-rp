@@ -3401,7 +3401,8 @@ function resCharger(){
     resActives = raw.filter(a => _resN(a.Article) && !_resExpiree(a));
     // Messages affichés en tête du portail : mises de côté + infos destinées au magasin
     // (Destinataires = Tous, ou écrites depuis le Scan). Les anciennes annonces sans date de fin restent côté vendeurs.
-    magMessages = raw.filter(a => a.Expire_Le && !_resExpiree(a) && (_resN(a.Article) || a.Destinataires === 'Tous' || a.Source === 'Magasin'));
+    // Mise de côté demandée depuis le terrain (Destinataires = Vendeurs) : pas encore transmise par un vendeur → pas dans les messages (l'alerte au scan reste active)
+    magMessages = raw.filter(a => a.Expire_Le && !_resExpiree(a) && ((_resN(a.Article) && a.Destinataires !== 'Vendeurs') || a.Destinataires === 'Tous' || a.Source === 'Magasin'));
     try { resBandeau(); } catch(e){}
     try { magAfficher(); } catch(e){}
   }).catch(() => {});
