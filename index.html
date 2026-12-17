@@ -3449,21 +3449,35 @@ function resBandeau(){
 }
 
 // ═══ L'ÉTAT D'ESPRIT DE LA SEMAINE (publiée depuis le dashboard) ═══
+// Nouvelle phrase (pas encore touchée sur ce téléphone, publiée il y a moins de 7 jours) → bandeau navy + NOUVEAU.
+let _espritA = null, _espritOuvert = false;
+function espritClic(){
+  if (!_espritA) return;
+  try { localStorage.setItem('rp_esprit_vu', String(_espritA.ID)); } catch(e){}
+  _espritOuvert = !_espritOuvert; espritAfficher(_espritA);
+}
 function espritAfficher(a){
   const host = document.getElementById('esprit-semaine');
   if (!host) return;
+  _espritA = a || null;
   if (!a){ host.innerHTML = ''; return; }
+  if (!document.getElementById('esprit-css')){ const st = document.createElement('style'); st.id = 'esprit-css'; st.textContent = '@keyframes espritPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,151,167,.55)}50%{box-shadow:0 0 0 7px rgba(0,151,167,0)}}'; document.head.appendChild(st); }
   const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const ph = String(a.Title || '').trim();
   let msg = String(a.Message || '').trim();
   if (ph && msg.startsWith(ph)) msg = msg.slice(ph.length).trim();
   const phrase = ph || msg; if (!ph) msg = '';
-  const ouvert = !!document.getElementById('esprit-msg') && document.getElementById('esprit-msg').style.display === 'block';
-  host.innerHTML = '<div' + (msg ? ' onclick="var m=document.getElementById(\'esprit-msg\');m.style.display=m.style.display===\'none\'?\'block\':\'none\'" style="cursor:pointer;' : ' style="') + 'background:#e0f5f7;border:1px solid #b2e0e5;border-left:4px solid #00838f;border-radius:10px;padding:10px 12px;margin:10px 0 4px;color:#0a1f3d">'
-    + '<div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#00838f">✦ État d\'esprit de la semaine</div>'
+  let vu = false; try { vu = localStorage.getItem('rp_esprit_vu') === String(a.ID); } catch(e){}
+  const neuf = !vu && (!a.Created || (Date.now() - new Date(a.Created).getTime()) < 7 * 864e5);
+  const c = neuf ? { bg:'linear-gradient(135deg,#0a1f3d,#0e2d57)', bd:'#0e2d57', lab:'#7fdbe3', txt:'#fff', sig:'#b9c8d8', sep:'rgba(255,255,255,.25)', msg:'#e0f5f7' }
+                 : { bg:'#e0f5f7', bd:'#b2e0e5', lab:'#00838f', txt:'#0a1f3d', sig:'#4b6475', sep:'#9fd3d9', msg:'#163e75' };
+  host.innerHTML = '<div onclick="espritClic()" style="cursor:pointer;background:' + c.bg + ';border:1px solid ' + c.bd + ';border-left:4px solid #00838f;border-radius:10px;padding:10px 12px;margin:10px 0 4px;color:' + c.txt + (neuf ? ';animation:espritPulse 2s ease-in-out infinite' : '') + '">'
+    + '<div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:' + c.lab + '">'
+    + (neuf ? '<span style="background:#00838f;color:#fff;font-size:10px;letter-spacing:.08em;border-radius:4px;padding:2px 7px;margin-right:6px">NOUVEAU</span>' : '')
+    + '✦ État d\'esprit de la semaine</div>'
     + '<div style="font-size:15px;font-weight:700;line-height:1.35;margin-top:4px">« ' + esc(phrase) + ' »</div>'
-    + '<div style="font-size:11px;font-style:italic;color:#4b6475;margin-top:3px">L\'esprit Réseaux Plus' + (msg ? ' · touche pour lire le message' : '') + '</div>'
-    + (msg ? '<div id="esprit-msg" style="display:' + (ouvert ? 'block' : 'none') + ';margin-top:8px;padding-top:8px;border-top:1px dashed #9fd3d9;font-size:14px;line-height:1.5;color:#163e75;white-space:pre-line">' + esc(msg) + '</div>' : '')
+    + '<div style="font-size:11px;font-style:italic;color:' + c.sig + ';margin-top:3px">L\'esprit Réseaux Plus' + (msg && !_espritOuvert ? ' · touche pour lire le message' : '') + '</div>'
+    + (msg && _espritOuvert ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed ' + c.sep + ';font-size:14px;line-height:1.5;color:' + c.msg + ';white-space:pre-line">' + esc(msg) + '</div>' : '')
     + '</div>';
 }
 // Bloc permanent en haut du portail (toutes les vues)
