@@ -321,6 +321,11 @@ button.submit:disabled{background:#c7c9d6;cursor:not-allowed;}
 .badge.livraison{background:var(--violet-soft);color:var(--violet-dark);}
 .badge.inventaire{background:#fff4e0;color:#b45309;}
 .session-card.a-preparer{border-left:3px solid #b45309;}
+/* Demande terrain (Fabrice depuis le téléphone, transmise par un vendeur) : bleu, pour la distinguer d'une livraison */
+.session-card.terrain{border:2px solid #1565c0;border-left:7px solid #1565c0;background:#e3f2fd;}
+.session-card.terrain .sc-numero{color:#0d3c74;}
+.badge-terrain{display:block;background:#1565c0;color:#fff;border-radius:8px;padding:8px 12px;margin:8px 0 6px;font-size:13px;font-weight:800;letter-spacing:.02em;line-height:1.35;}
+.badge-terrain small{display:block;font-weight:600;font-size:12px;opacity:.9;letter-spacing:0;}
 .badge-preparation{
   display:block;
   background:#fff4e0;
@@ -1794,14 +1799,21 @@ function _renderSessionsBase() {
     const vendeur = choiceValue(s.Vendeur_Emetteur);
     const dateAff = (s.Date_Emission || '').slice(0, 10).split('-').reverse().join('/');
     const aPreparer = boolValue(s.Preparation_Avance);
+    // Demande terrain : le Dashboard écrit « 📦 MISE DE CÔTÉ — Fabrice — demande DT-…, pour le jj/mm » dans Contact_Client
+    const contact = String(s.Contact_Client || '');
+    const terrain = /demande\s+D[TX]-/i.test(contact);
+    const cote = terrain && /MISE DE C/i.test(contact);
+    const pourLe = s.Date_Livraison_Prevue ? String(s.Date_Livraison_Prevue).slice(0, 10).split('-').reverse().join('/') : '';
+    const qui = terrain ? contact.replace(/^📦\s*MISE DE C[ÔO]T[ÉE]\s*—\s*/i, '').split('—')[0].trim() : '';
     return `
-      <div class="session-card${aPreparer ? ' a-preparer' : ''}">
+      <div class="session-card${terrain ? ' terrain' : (aPreparer ? ' a-preparer' : '')}">
         <div class="sc-top">
           <span class="sc-numero">${docIcon(s.Numero_BL)}${s.Numero_BL}</span>
           <span class="badge ${isLivraison ? 'livraison' : 'inventaire'}">${type}</span>
         </div>
-        ${aPreparer ? '<div class="badge-preparation">À préparer — pas d\'urgence de chargement</div>' : ''}
-        ${isLivraison ? `<div class="sc-row"><span>Client</span><span>${s.Client}</span></div>` : ''}
+        ${terrain ? `<div class="badge-terrain">📲 DEMANDE TERRAIN — ${cote ? '📦 METTRE DE CÔTÉ' : '🛠️ À PRÉPARER'}<small>${cote ? 'Mettre le matériel de côté pour ce client (ne pas le donner à un autre)' : 'Préparer pour ce client'}${pourLe ? ' · pour le ' + pourLe : ''}${qui ? ' · demandé par ' + qui : ''}</small></div>` : ''}
+        ${!terrain && aPreparer ? '<div class="badge-preparation">À préparer — pas d\'urgence de chargement</div>' : ''}
+        ${isLivraison || terrain ? `<div class="sc-row"><span>Client</span><span>${s.Client || '—'}</span></div>` : ''}
         <div class="sc-row"><span>Vendeur</span><span>${vendeur}</span></div>
         <div class="sc-row"><span>Émis le</span><span>${dateAff}</span></div>
         <button class="btn-apercu" data-id="${s.ID}" type="button">👁 Voir le contenu</button>
