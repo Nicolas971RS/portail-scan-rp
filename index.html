@@ -588,6 +588,7 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .inv-autres{font-size:12.5px;color:#0e2d57;background:#e8f2fd;border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
 .inv-ailleurs{font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:4px 8px;margin:-2px 0 8px;display:inline-block}
 .rx-card.e-rec{border-left-color:#ea580c;background:#fff7ed}.rx-tag.e-rec{background:#ffedd5;color:#9a3412}
+.rx-tag.e-autre{background:#e0e7ff;color:#3730a3}
 .rx-card.e-zero{border-left-color:#64748b;background:#f8fafc}.rx-tag.e-zero{background:#e2e8f0;color:#334155}
 .inv-cat-h{font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;margin:14px 2px 6px}
 .inv-cat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1.5px dashed #94a3b8;border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -5102,7 +5103,7 @@ function invBindAccueil(root){
         .catch(() => { b.disabled = false; b.textContent = 'Commencer'; showToast('🔴 Pas de connexion — réessaie.'); });
       return;
     }
-    invOuvrir(s, act === 'rec' ? 'rec' : 'compter');
+    invOuvrir(s, act === 'rec' ? 'rec' : act === 'bloque' ? 'autres' : 'compter');
   });
 }
 
@@ -5151,7 +5152,7 @@ function invItemsDe(s, lignes){
 }
 function invOuvrir(s, mode){
   stopListAutoRefresh();
-  INVS = { sess: s, items: [], filtre: mode === 'rec' ? 'rec' : 'reste', q: '', charge: false };
+  INVS = { sess: s, items: [], filtre: mode === 'rec' ? 'rec' : mode === 'autres' ? 'autres' : 'reste', q: '', charge: false };
   let ov = document.getElementById('invScreen');
   if (!ov) {
     ov = document.createElement('div'); ov.id = 'invScreen'; document.body.appendChild(ov);
@@ -5167,7 +5168,9 @@ function invOuvrir(s, mode){
     INVS.items = invItemsDe(s, all);
     // mémorise les lignes de la fiche pour l'accueil
     INV.lignes = INV.lignes.filter(l => String(lineSessionId(l)) !== String(s.ID)).concat(all.filter(l => String(lineSessionId(l)) === String(s.ID)));
-    invAppliquerBrouillon(); INVS.charge = true; if (INVS.items.some(it => it.rec)) INVS.filtre = 'rec'; invRender();
+    invAppliquerBrouillon(); INVS.charge = true; if (INVS.items.some(it => it.rec)) INVS.filtre = 'rec';
+    else if (INVS.filtre === 'autres' && !INVS.items.some(it => it.autres.length)) INVS.filtre = 'reste';
+    invRender();
   }).catch(() => {
     INVS.items = invItemsDe(s, INV.lignes); invAppliquerBrouillon(); INVS.charge = true;
     showToast('📡 Hors connexion — comptage repris depuis le téléphone'); invRender();
@@ -5218,7 +5221,7 @@ function invStats(){
   const vu = it => !it.rec && (it.moi != null || it.autres.length > 0);
   return {
     total: B.length, faits: B.filter(vu).length, reste: B.filter(it => !vu(it) && !it.rec).length,
-    rec: L.filter(it => it.rec).length, miens: L.filter(it => it.moi != null).length,
+    rec: L.filter(it => it.rec).length, miens: L.filter(it => it.moi != null).length, autres: L.filter(it => !it.rec && it.autres.length > 0).length,
     unites: L.reduce((a, it) => a + (it.moi || 0), 0), ab: L.reduce((a, it) => a + (it.moi != null ? it.ab : 0), 0),
     attente: L.filter(it => it.sync !== 'ok').length, horsListe: L.filter(it => !it.base && it.moi != null).length
   };
@@ -5241,7 +5244,7 @@ function invRenderHead(){
   const foc = document.activeElement && document.activeElement.id === 'invQ';
   h.innerHTML = '<div class="rx-kpi"><div><b>' + st.faits + '</b>/' + st.total + '<small>articles comptés</small></div><div><b>' + st.miens + '</b><small>comptés par toi</small></div><div class="' + (st.rec ? 'ko' : '') + '"><b>' + st.rec + '</b><small>à recompter</small></div></div>'
     + '<div class="rx-prog big"><span style="width:' + (st.total ? Math.round(st.faits / st.total * 100) : 0) + '%"></span></div>'
-    + '<div class="rx-fs">' + (st.rec ? chip('rec', '⟳ À recompter', st.rec) : '') + chip('reste', 'À compter', st.reste) + chip('miens', 'Mes comptages', st.miens) + chip('tout', 'Tout', INVS.items.length) + '</div>'
+    + '<div class="rx-fs">' + (st.rec ? chip('rec', '⟳ À recompter', st.rec) : '') + chip('reste', 'À compter', st.reste) + chip('miens', 'Mes comptages', st.miens) + (st.autres ? chip('autres', '👥 Déjà comptés', st.autres) : '') + chip('tout', 'Tout', INVS.items.length) + '</div>'
     + '<div class="inv-bar"><input id="invQ" class="rx-q" type="search" autocomplete="off" placeholder="🔎 Réf. ou mots (ex. coude 100)" value="' + rxEsc(INVS.q) + '"><button class="inv-cam" data-inv="cam" title="Scanner le code-barres">📷</button></div>';
   if (foc) { const q = document.getElementById('invQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
@@ -5253,12 +5256,13 @@ function invFiltres(){
     if (INVS.filtre === 'reste') return it.base && !vu && !it.rec;
     if (INVS.filtre === 'rec') return it.rec;
     if (INVS.filtre === 'miens') return it.moi != null;
+    if (INVS.filtre === 'autres') return !it.rec && it.autres.length > 0;
     return true;
   }).sort((a, b) => String(a.it.des || a.it.ref).localeCompare(String(b.it.des || b.it.ref), 'fr'));
 }
 function invCarte(it, i){
   const e = invEtat(it);
-  const tag = { rec: '⟳ à recompter', ok: '✓ compté', zero: '0 · absent', autre: '', vide: '' }[e];
+  const tag = { rec: '⟳ à recompter', ok: '✓ compté', zero: '0 · absent', autre: '👥 déjà compté', vide: '' }[e];
   const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
   const fam = !it.base ? invFamilleDe(it.ref) : null;
   const jum = invJumeaux(it.ref, it.des);
