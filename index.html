@@ -4979,15 +4979,18 @@ function invCharger(silencieux){
     .finally(() => { INV.enCours = false; if (!INVS) invRenderAccueil(); });
 }
 // État d'une famille à partir de ses lignes
+const invCodeFam = f => (invLib(f).split(/[\s·]/)[0] || '');
 function invEtatFiche(s, lignes){
-  const L = (lignes || INV.lignes).filter(l => String(lineSessionId(l)) === String(s.ID));
+  const TL = lignes || INV.lignes, vusAil = new Set();
+  TL.forEach(l => { if (String(lineSessionId(l)) === String(s.ID)) return; const c = invCle(l.Title); if (c && c.nom && !invAnnule(l) && !/^Remplacé/i.test(String(l.Observation || ''))) vusAil.add(c.ref); });
+  const L = TL.filter(l => String(lineSessionId(l)) === String(s.ID));
   const base = new Map(), vus = new Set(), noms = new Set(); let rec = 0;
   L.forEach(l => {
     const c = invCle(l.Title); if (!c) return;
     if (!c.nom) { base.set(c.ref, l); if (invRecompter(l)) rec++; }
     else if (!invAnnule(l)) { vus.add(c.ref); noms.add(c.nom); }
   });
-  const faits = [...base.keys()].filter(r => vus.has(r) && !invRecompter(base.get(r))).length;
+  const faits = [...base.keys()].filter(r => (vus.has(r) || vusAil.has(r)) && !invRecompter(base.get(r))).length;
   return { total: base.size, faits, noms: [...noms], rec, fait: choiceValue(s.Statut) === INV_FAIT };
 }
 // Famille où un article est normalement rangé (ligne de base d'une autre fiche)
@@ -5059,7 +5062,7 @@ function invTrouveRender(){
   box.innerHTML = R.map(l => {
     const s = INV.fiches.find(x => String(x.ID) === String(lineSessionId(l))); if (!s) return '';
     const e = invEtatFiche(s), c = invCle(l.Title);
-    const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && String(lineSessionId(x)) === String(s.ID) && rxNum(x.Quantite_Scannee) >= 0 && !/^(Remplacé|Annulé)/.test(String(x.Observation || '')); });
+    const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && rxNum(x.Quantite_Scannee) >= 0 && !/^(Remplacé|Annulé)/.test(String(x.Observation || '')); });
     const st = e.fait ? '✓ terminée' : (choiceValue(s.Statut) === 'En cours de scan' || e.noms.length) ? '🔄 ' + (e.noms.length ? e.noms.map(invAff).join(', ') : choiceValue(s.Magasinier) || 'en cours') : 'libre';
     return '<div class="inv-tr-r" data-invtr="' + s.ID + '"><div><div class="inv-tr-d">' + rxEsc(l.Designation || l.Reference_Article || '') + '</div>'
       + '<div class="inv-tr-s">' + rxEsc(l.Reference_Article || c.ref) + ' · ' + (compte ? '<b style="color:#15803d">déjà compté</b>' : 'pas encore compté') + '</div></div>'
@@ -5146,6 +5149,14 @@ function invItemsDe(s, lignes){
     if (c.nom === nom) { it.moi = q; it.ab = ab; it.hist = /^Remplacé par recomptage/i.test(l.Observation || '') ? [] : invHistDe(l.Observation); it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : invSansHist(l.Observation); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
     else it.autres.push({ nom: c.nom, q, ab, remplace: /^Remplacé par recomptage/i.test(l.Observation || '') });
   });
+  // Articles de cette famille comptés depuis une AUTRE famille (rangés ailleurs) : affichés comme déjà comptés
+  (INV.lignes || []).forEach(l => {
+    if (String(lineSessionId(l)) === String(s.ID)) return;
+    const c = invCle(l.Title); if (!c || !c.nom || invAnnule(l) || /^Remplacé/i.test(String(l.Observation || ''))) return;
+    const it = M.get(c.ref); if (!it || !it.base) return;
+    const f = INV.fiches.find(x => String(x.ID) === String(lineSessionId(l)));
+    it.autres.push({ nom: c.nom, q: rxNum(l.Quantite_Scannee), ab: rxNum(l.Quantite_Abimee), remplace: false, fam: f ? invCodeFam(f) : '' });
+  });
   // Recomptage en cours : l'ancien compte ne compte plus (le bureau l'a remis à 0)
   M.forEach(it => { if (it.rec) { if (it.moiRemplace) it.moi = null; it.autres = it.autres.filter(a => !a.remplace); } });
   return [...M.values()];
@@ -5191,9 +5202,12 @@ function invAppliquerBrouillon(){
 function invMajAutres(){
   if (!INVS) return;
   const s = INVS.sess;
-  fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
+  const ids = INV.fiches.length ? INV.fiches.map(x => x.ID) : [s.ID];
+  fetch(urlLignes(ids)).then(r => r.json()).then(d => {
     if (!INVS || INVS.sess !== s) return;
-    const all = Array.isArray(d) ? d : (d.value || []);
+    const tout = Array.isArray(d) ? d : (d.value || []);
+    if (INV.fiches.length) { const set = new Set(ids.map(String)); INV.lignes = tout.filter(l => set.has(String(lineSessionId(l)))); }
+    const all = tout.filter(l => String(lineSessionId(l)) === String(s.ID));
     const frais = invItemsDe(s, all);
     frais.forEach(f => {
       const it = INVS.items.find(x => x.k === f.k);
@@ -5263,7 +5277,7 @@ function invFiltres(){
 function invCarte(it, i){
   const e = invEtat(it);
   const tag = { rec: '⟳ à recompter', ok: '✓ compté', zero: '0 · absent', autre: '👥 déjà compté', vide: '' }[e];
-  const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
+  const autres = it.autres.length ? '<div class="inv-autres">👥 ' + it.autres.map(a => rxEsc(invAff(a.nom)) + (a.fam ? ' <span style="opacity:.8">(compté dans ' + rxEsc(a.fam) + ')</span>' : '') + ' : <b>' + rxFmt(a.q) + '</b>').join(' · ') + ' — ne recompte pas le même endroit</div>' : '';
   const fam = !it.base ? invFamilleDe(it.ref) : null;
   const jum = invJumeaux(it.ref, it.des);
   const jumH = jum.length ? '<div class="inv-ailleurs">🔁 Même désignation que la réf. <b>' + jum.map(rxEsc).join(', ') + '</b> : compte tout sur une seule réf. et note-le en remarque</div>' : '';
@@ -5386,7 +5400,7 @@ window.addEventListener('online', () => { if (INVS) INVS.items.filter(it => it.s
 function invSheetQte(i){
   const it = INVS.items[i]; if (!it) return;
   const deja = it.moi != null && !it.rec;
-  const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' (' + rxFmt(a.q) + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
+  const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' (' + rxFmt(a.q) + (a.fam ? ', compté dans ' + rxEsc(a.fam) : '') + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
   rxSheet(rxEsc(it.des || it.ref),
     '<div class="rx-sh-sub">' + rxEsc(it.ref) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
     + (it.pre && !deja && !it.rec ? '<div class="inv-pre" style="margin:0 0 8px">📝 Précompté : <b>' + rxFmt(it.pre.q) + '</b>' + (it.pre.obs ? ' — ' + rxEsc(it.pre.obs) : '') + ' · tape ce que tu trouves aujourd\'hui</div>' : '')
