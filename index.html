@@ -4916,6 +4916,12 @@ function invJumeaux(ref, des){
 }
 const invK = r => normRef(r);
 const INV_CODE_CHEF = '2026';   // code pour ouvrir une famille prise par une autre équipe
+// Historique des ajouts d'une équipe (« 20+20+30 ») : rangé en tête de l'Observation « ⟨20+20+30⟩ remarque »
+const invHistRe = /^⟨([^⟩]*)⟩\s*/;
+const invHistDe = o => { const m = invHistRe.exec(String(o || '')); return m ? m[1].split('+').map(x => rxNum(x)).filter(x => !isNaN(x)) : []; };
+const invSansHist = o => String(o || '').replace(invHistRe, '');
+const invObsEnv = it => (((it.hist && it.hist.length > 1) ? '⟨' + it.hist.map(rxFmt).join('+') + '⟩ ' : '') + (it.obs || '')).trim();
+const invHistTxt = it => (it.hist && it.hist.length > 1) ? it.hist.map(rxFmt).join(' + ') : '';
 const invAnnule = l => /^Annulé/i.test(String(l && l.Observation || ''));   // comptage annulé (erreur de référence) = pas compté
 const invCleBase = (sid, ref) => 'INV-' + sid + '-' + invK(ref);
 const invCleMoi = (sid, ref, nom) => invCleBase(sid, ref) + '~' + nom;
@@ -5121,7 +5127,7 @@ function invVoirFamille(s){
 function invDraftKey(sid){ return 'inv_draft_' + sid + '_' + invNom(); }
 function invDraftSauver(){
   if (!INVS) return;
-  const L = INVS.items.filter(it => it.sync !== 'ok').map(it => ({ ref: it.ref, des: it.des, moi: it.moi, ab: it.ab, obs: it.obs, base: it.base, rec: it.rec, recFait: it.recFait, annule: it.annule || 0, annAvant: it.annAvant || 0 }));
+  const L = INVS.items.filter(it => it.sync !== 'ok').map(it => ({ ref: it.ref, des: it.des, moi: it.moi, ab: it.ab, obs: it.obs, base: it.base, rec: it.rec, recFait: it.recFait, annule: it.annule || 0, annAvant: it.annAvant || 0, hist: it.hist || [] }));
   try { if (L.length) localStorage.setItem(invDraftKey(INVS.sess.ID), JSON.stringify({ t: Date.now(), L })); else localStorage.removeItem(invDraftKey(INVS.sess.ID)); } catch (e) {}
 }
 function invDraftLire(sid){ try { return JSON.parse(localStorage.getItem(invDraftKey(sid)) || 'null'); } catch (e) { return null; } }
@@ -5136,7 +5142,7 @@ function invItemsDe(s, lignes){
     if (!c.nom) { it.base = true; it.rec = invRecompter(l); it.recTxt = l.Observation || ''; const pr = invPre(l); if (pr) it.pre = pr; return; }
     if (invAnnule(l)) return;
     const q = rxNum(l.Quantite_Scannee), ab = rxNum(l.Quantite_Abimee);
-    if (c.nom === nom) { it.moi = q; it.ab = ab; it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : (l.Observation || ''); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
+    if (c.nom === nom) { it.moi = q; it.ab = ab; it.hist = /^Remplacé par recomptage/i.test(l.Observation || '') ? [] : invHistDe(l.Observation); it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : invSansHist(l.Observation); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
     else it.autres.push({ nom: c.nom, q, ab, remplace: /^Remplacé par recomptage/i.test(l.Observation || '') });
   });
   // Recomptage en cours : l'ancien compte ne compte plus (le bureau l'a remis à 0)
@@ -5174,7 +5180,7 @@ function invAppliquerBrouillon(){
   d.L.forEach(x => {
     const k = invK(x.ref); let it = INVS.items.find(y => y.k === k);
     if (!it) { it = { ref: x.ref, k, des: x.des, base: false, rec: false, moi: null, ab: 0, obs: '', autres: [], sync: 'ok' }; INVS.items.push(it); }
-    it.moi = x.moi; it.ab = x.ab; it.obs = x.obs; it.recFait = x.recFait; it.annule = x.annule || 0; it.annAvant = x.annAvant || 0; if (x.recFait) it.rec = false; it.sync = 'att'; n++;
+    it.moi = x.moi; it.ab = x.ab; it.obs = x.obs; it.recFait = x.recFait; it.annule = x.annule || 0; it.annAvant = x.annAvant || 0; it.hist = x.hist || []; if (x.recFait) it.rec = false; it.sync = 'att'; n++;
   });
   if (n) { showToast('♻️ ' + n + ' comptage(s) repris depuis le téléphone — envoi en cours'); INVS.items.filter(it => it.sync === 'att').forEach(invPlanifier); }
 }
@@ -5261,7 +5267,7 @@ function invCarte(it, i){
   const ailleurs = !it.base ? '<div class="inv-ailleurs">' + (fam && fam !== INVS.sess ? '📁 Article de la famille « ' + rxEsc(invLib(fam)) + ' » — rangé ici' : '➕ Hors liste de la famille') + '</div>' : '';
   return '<div class="rx-card e-' + (e === 'autre' ? 'vide' : e) + '" data-i="' + i + '">'
     + '<div class="rx-c-top"><div class="rx-c-des">' + rxEsc(it.des || it.ref || 'Article') + '</div>' + (tag ? '<span class="rx-tag e-' + e + '">' + tag + '</span>' : '') + '</div>'
-    + '<div class="rx-c-ref">' + rxEsc(it.ref) + (it.sync !== 'ok' ? ' · <span class="rx-pend">⏳</span>' : '') + '</div>'
+    + '<div class="rx-c-ref">' + rxEsc(it.ref) + (invHistTxt(it) && it.moi != null ? ' · <span style="color:#334155">' + invHistTxt(it) + ' = <b>' + rxFmt(it.moi) + '</b></span>' : '') + (it.sync !== 'ok' ? ' · <span class="rx-pend">⏳</span>' : '') + '</div>'
     + preH + autres + ailleurs + jumH
     + '<div class="inv-c-cpt">'
     + (preH ? '' : '<div class="inv-mon">Mon compte<b>' + (it.moi == null ? '—' : rxFmt(it.moi)) + '</b>' + (it.moi && it.ab ? '<span style="color:#c62828;font-weight:700">dont ' + rxFmt(it.ab) + ' abîmé</span>' : '') + '</div>')
@@ -5329,9 +5335,11 @@ function invClick(e){
   else if (b.dataset.inva === 'confirmer' && it.pre) { invModifier(i, it.pre.q, 0, it.obs); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(it.pre.q) + ' confirmé'); }
   else if (b.dataset.inva === 'obs') invSheetObs(i);
 }
-function invModifier(i, moi, ab, obs){
+function invModifier(i, moi, ab, obs, hist){
   const it = INVS.items[i]; if (!it) return;
   it.moi = Math.max(0, Math.round(moi * 1000) / 1000);
+  const somme = (it.hist || []).reduce((a, b) => a + b, 0);
+  it.hist = hist ? hist.map(x => Math.round(x * 1000) / 1000) : (it.hist && it.hist.length > 1 && Math.abs(somme - it.moi) < 1e-6 ? it.hist : [it.moi]);
   it.ab = Math.min(it.moi, Math.max(0, Math.round((ab || 0) * 1000) / 1000));
   it.obs = String(obs || '').slice(0, 500);
   if (it.rec) { it.rec = false; it.recFait = true; }
@@ -5340,7 +5348,7 @@ function invModifier(i, moi, ab, obs){
 function invPlanifier(it){ clearTimeout(it._t); it._t = setTimeout(() => invEnvoyer(it), 800); }
 function invEnvoyer(it){
   if (!INVS || !rxFlux('RECEPTION_LIGNE') || (it.moi == null && !it.annule)) return Promise.resolve();
-  const s = INVS.sess, nom = invNom(), v = { moi: it.moi, ab: it.ab, obs: it.obs };
+  const s = INVS.sess, nom = invNom(), v = { moi: it.moi, ab: it.ab, obs: it.obs, h: invHistTxt(it) };
   if (it.annule) {   // annulation : la ligne de l'équipe passe à 0 « Annulé » → ignorée partout (Scan et Achats)
     const corpsA = { Cle: invCleMoi(s.ID, it.ref, nom), ID_Session: s.ID, Reference_Article: it.ref, Designation: it.des || '', Quantite_Scannee: 0, Quantite_Abimee: 0,
       Fournisseur: invLib(s), N_Commande: INV.camp || s.Conteneur || '', Observation: 'Annulé par ' + nom + ' le ' + new Date().toLocaleString('fr-FR') + ' (avant : ' + rxFmt(it.annAvant || 0) + ')', Photo_B64: '', Photo_Nom: '' };
@@ -5355,10 +5363,10 @@ function invEnvoyer(it){
   const corps = (cle, q, ab, obs) => ({ Cle: cle, ID_Session: s.ID, Reference_Article: it.ref, Designation: it.des || '', Quantite_Scannee: q, Quantite_Abimee: ab,
     Fournisseur: invLib(s), N_Commande: INV.camp || s.Conteneur || '', Observation: obs, Photo_B64: '', Photo_Nom: '' });
   it.sync = 'env'; invMajSync();
-  invQueue = invQueue.then(() => rxPost('RECEPTION_LIGNE', corps(invCleMoi(s.ID, it.ref, nom), it.moi, it.ab, it.obs))
+  invQueue = invQueue.then(() => rxPost('RECEPTION_LIGNE', corps(invCleMoi(s.ID, it.ref, nom), it.moi, it.ab, invObsEnv(it)))
     // Recomptage fait : on lève la demande sur la ligne de base
     .then(() => it.recFait ? rxPost('RECEPTION_LIGNE', corps(invCleBase(s.ID, it.ref), 0, 0, 'Recompté par ' + nom + ' le ' + new Date().toLocaleDateString('fr-FR'))) : null)
-    .then(() => { if (it.moi === v.moi && it.ab === v.ab && it.obs === v.obs) { it.sync = 'ok'; it.recFait = false; } else invPlanifier(it); })
+    .then(() => { if (it.moi === v.moi && it.ab === v.ab && it.obs === v.obs && invHistTxt(it) === v.h) { it.sync = 'ok'; it.recFait = false; } else invPlanifier(it); })
     .catch(() => { it.sync = 'err'; invRetry(); })
     .finally(() => { if (INVS && INVS.sess === s) { invDraftSauver(); invMajSync(); const i = INVS.items.indexOf(it); if (i >= 0 && it.sync === 'ok') { const el = document.querySelector('#invList .rx-card[data-i="' + i + '"] .rx-pend'); if (el) invMajCarte(i); } } })
   ).then(() => new Promise(r => setTimeout(r, 120)));
@@ -5379,7 +5387,7 @@ function invSheetQte(i){
     '<div class="rx-sh-sub">' + rxEsc(it.ref) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
     + (it.pre && !deja && !it.rec ? '<div class="inv-pre" style="margin:0 0 8px">📝 Précompté : <b>' + rxFmt(it.pre.q) + '</b>' + (it.pre.obs ? ' — ' + rxEsc(it.pre.obs) : '') + ' · tape ce que tu trouves aujourd\'hui</div>' : '')
     + (invJumeaux(it.ref, it.des).length ? '<div class="inv-ailleurs" style="margin:0 0 8px">🔁 Même désignation que la réf. ' + invJumeaux(it.ref, it.des).map(rxEsc).join(', ') + '</div>' : '')
-    + (deja ? '<div class="rx-sh-etat" style="grid-template-columns:1fr"><div>Ton compte actuel<b>' + rxFmt(it.moi) + '</b></div></div>' : '')
+    + (deja ? '<div class="rx-sh-etat" style="grid-template-columns:1fr"><div>Ton compte actuel<b>' + rxFmt(it.moi) + '</b>' + (invHistTxt(it) ? '<span style="display:block;font-size:13px;color:#475569;margin-top:2px">= ' + invHistTxt(it) + '</span>' : '') + '</div></div>' : '')
     + '<label class="rx-sh-lab">' + (deja ? 'Combien en as-tu trouvé en plus ?' : 'Combien en comptes-tu ?') + '</label>'
     + '<input id="invShQ" class="rx-sh-in big" type="text" inputmode="decimal" autocomplete="off" placeholder="0">'
     + '<div class="rx-sh-chips">' + [1, 5, 10, 20, 50, 100].map(n => '<button data-add="' + n + '">+' + n + '</button>').join('') + '</div>'
@@ -5397,7 +5405,7 @@ function invSheetQte(i){
       const obs = () => ta.value.trim().slice(0, 500);
       ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const v = ta.value.trim(); if (!invNorm(v).includes(invNorm(b.dataset.t))) ta.value = (v ? v + ', ' : '') + b.dataset.t; });
       const val = () => rxNum(q.value);
-      const maj = () => { const v = val(); prev.innerHTML = q.value.trim() === '' ? '' : deja ? 'Nouveau compte : <b>' + rxFmt(it.moi) + ' + ' + rxFmt(v) + ' = ' + rxFmt(it.moi + v) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>'; };
+      const maj = () => { const v = val(); prev.innerHTML = q.value.trim() === '' ? '' : deja ? 'Nouveau compte : <b>' + (invHistTxt(it) || rxFmt(it.moi)) + ' + ' + rxFmt(v) + ' = ' + rxFmt(it.moi + v) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>'; };
       q.addEventListener('input', maj);
       q.addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('[data-sh="ok"]').click(); });
       ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { q.value = rxFmt(val() + (+b.dataset.add)); maj(); q.focus(); });
@@ -5406,18 +5414,18 @@ function invSheetQte(i){
         const v = val(), tot = deja ? it.moi + v : v, a = rxNum(ab.value);
         if (a > tot) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (tot >= 10000 && !confirm('Quantité très élevée : ' + rxFmt(tot) + '. C\'est bien ça ?')) return;
-        invModifier(i, tot, a, obs()); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot));
+        invModifier(i, tot, a, obs(), deja ? ((it.hist && it.hist.length ? it.hist : [it.moi]).concat(v)) : [v]); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot) + (deja ? ' (' + invHistTxt(it) + ')' : ''));
         const qi = document.getElementById('invQ'); if (qi && INVS.q) { INVS.q = ''; invRenderHead(); invRenderLignes(); }
       };
       const t = ov.querySelector('[data-sh="total"]'); if (t) t.onclick = () => {
         if (q.value.trim() === '') { showToast('Tape le nouveau total puis « Remplacer mon compte »'); q.focus(); return; }
         const v = val(), a = rxNum(ab.value); if (a > v) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (!confirm('Remplacer ton compte (' + rxFmt(it.moi) + ') par ' + rxFmt(v) + ' ?')) return;
-        invModifier(i, v, a, obs()); rxSheetFermer();
+        invModifier(i, v, a, obs(), [v]); rxSheetFermer();
       };
       const an = ov.querySelector('[data-sh="annuler"]'); if (an) an.onclick = () => {
         if (!confirm('Annuler ton comptage de « ' + (it.des || it.ref) + ' » (' + rxFmt(it.moi) + ') ?\n\nL\'article redevient « pas compté ». À utiliser si tu t\'es trompé d\'article.')) return;
-        it.annule = 1; it.annAvant = it.moi || 0; it.moi = null; it.ab = 0; it.obs = ''; it.recFait = false; it.sync = 'att';
+        it.annule = 1; it.annAvant = it.moi || 0; it.moi = null; it.hist = []; it.ab = 0; it.obs = ''; it.recFait = false; it.sync = 'att';
         invDraftSauver(); invMajCarte(i); invPlanifier(it); rxSheetFermer(); showToast('🗑 Comptage annulé : ' + (it.des || it.ref));
       };
       setTimeout(() => q.focus(), 60);
