@@ -5396,7 +5396,7 @@ function invSheetQte(i){
     + '<input id="invShQ" class="rx-sh-in big" type="text" inputmode="decimal" autocomplete="off" placeholder="0">'
     + '<div class="rx-sh-chips">' + [1, 5, 10, 20, 50, 100].map(n => '<button data-add="' + n + '">+' + n + '</button>').join('') + '</div>'
     + '<div class="rx-sh-prev" id="invShPrev"></div>'
-    + '<label class="rx-sh-lab">Dont abîmés / invendables (facultatif)</label>'
+    + '<label class="rx-sh-lab">Dont abîmés / invendables (facultatif) — retirés du stock</label>'
     + '<input id="invShAb" class="rx-sh-in" type="text" inputmode="decimal" autocomplete="off" value="' + (it.ab ? rxFmt(it.ab) : '') + '" placeholder="0">'
     + '<label class="rx-sh-lab">💬 Remarque (facultatif)</label>'
     + '<div class="rx-sh-chips wrap">' + INV_OBS.map(t => '<button data-t="' + rxEsc(t) + '">' + rxEsc(t) + '</button>').join('') + '</div>'
@@ -5409,8 +5409,10 @@ function invSheetQte(i){
       const obs = () => ta.value.trim().slice(0, 500);
       ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const v = ta.value.trim(); if (!invNorm(v).includes(invNorm(b.dataset.t))) ta.value = (v ? v + ', ' : '') + b.dataset.t; });
       const val = () => rxNum(q.value);
-      const maj = () => { const v = val(); prev.innerHTML = q.value.trim() === '' ? '' : deja ? 'Nouveau compte : <b>' + (invHistTxt(it) || rxFmt(it.moi)) + ' + ' + rxFmt(v) + ' = ' + rxFmt(it.moi + v) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>'; };
-      q.addEventListener('input', maj);
+      const maj = () => { const v = val(), tot = deja ? it.moi + v : v, a = rxNum(ab.value);
+        prev.innerHTML = q.value.trim() === '' ? '' : (deja ? 'Nouveau compte : <b>' + (invHistTxt(it) || rxFmt(it.moi)) + ' + ' + rxFmt(v) + ' = ' + rxFmt(tot) + '</b>' : 'Tu notes : <b>' + rxFmt(v) + '</b>')
+          + (a > 0 && a <= tot ? '<div style="font-size:13px;margin-top:3px">→ en stock : <b>' + rxFmt(tot - a) + '</b> · <span style="color:#b91c1c">abîmés (hors stock) : <b>' + rxFmt(a) + '</b></span></div>' : ''); };
+      q.addEventListener('input', maj); ab.addEventListener('input', maj);
       q.addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('[data-sh="ok"]').click(); });
       ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { q.value = rxFmt(val() + (+b.dataset.add)); maj(); q.focus(); });
       ov.querySelector('[data-sh="ok"]').onclick = () => {
