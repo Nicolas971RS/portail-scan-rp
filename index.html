@@ -4916,6 +4916,7 @@ function invJumeaux(ref, des){
 }
 const invK = r => normRef(r);
 const INV_CODE_CHEF = '2026';   // code pour ouvrir une famille prise par une autre équipe
+const invAnnule = l => /^Annulé/i.test(String(l && l.Observation || ''));   // comptage annulé (erreur de référence) = pas compté
 const invCleBase = (sid, ref) => 'INV-' + sid + '-' + invK(ref);
 const invCleMoi = (sid, ref, nom) => invCleBase(sid, ref) + '~' + nom;
 function invCle(t){ const m = /^INV-(\d+)-(.+?)(?:~(.+))?$/.exec(String(t || '').trim()); return m ? { sid: +m[1], ref: m[2], nom: m[3] || '' } : null; }
@@ -4977,7 +4978,7 @@ function invEtatFiche(s, lignes){
   L.forEach(l => {
     const c = invCle(l.Title); if (!c) return;
     if (!c.nom) { base.set(c.ref, l); if (invRecompter(l)) rec++; }
-    else { vus.add(c.ref); noms.add(c.nom); }
+    else if (!invAnnule(l)) { vus.add(c.ref); noms.add(c.nom); }
   });
   const faits = [...base.keys()].filter(r => vus.has(r) && !invRecompter(base.get(r))).length;
   return { total: base.size, faits, noms: [...noms], rec, fait: choiceValue(s.Statut) === INV_FAIT };
@@ -5051,7 +5052,7 @@ function invTrouveRender(){
   box.innerHTML = R.map(l => {
     const s = INV.fiches.find(x => String(x.ID) === String(lineSessionId(l))); if (!s) return '';
     const e = invEtatFiche(s), c = invCle(l.Title);
-    const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && String(lineSessionId(x)) === String(s.ID) && rxNum(x.Quantite_Scannee) >= 0 && !/^Remplacé/.test(String(x.Observation || '')); });
+    const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && String(lineSessionId(x)) === String(s.ID) && rxNum(x.Quantite_Scannee) >= 0 && !/^(Remplacé|Annulé)/.test(String(x.Observation || '')); });
     const st = e.fait ? '✓ terminée' : (choiceValue(s.Statut) === 'En cours de scan' || e.noms.length) ? '🔄 ' + (e.noms.length ? e.noms.map(invAff).join(', ') : choiceValue(s.Magasinier) || 'en cours') : 'libre';
     return '<div class="inv-tr-r" data-invtr="' + s.ID + '"><div><div class="inv-tr-d">' + rxEsc(l.Designation || l.Reference_Article || '') + '</div>'
       + '<div class="inv-tr-s">' + rxEsc(l.Reference_Article || c.ref) + ' · ' + (compte ? '<b style="color:#15803d">déjà compté</b>' : 'pas encore compté') + '</div></div>'
@@ -5120,7 +5121,7 @@ function invVoirFamille(s){
 function invDraftKey(sid){ return 'inv_draft_' + sid + '_' + invNom(); }
 function invDraftSauver(){
   if (!INVS) return;
-  const L = INVS.items.filter(it => it.sync !== 'ok').map(it => ({ ref: it.ref, des: it.des, moi: it.moi, ab: it.ab, obs: it.obs, base: it.base, rec: it.rec, recFait: it.recFait }));
+  const L = INVS.items.filter(it => it.sync !== 'ok').map(it => ({ ref: it.ref, des: it.des, moi: it.moi, ab: it.ab, obs: it.obs, base: it.base, rec: it.rec, recFait: it.recFait, annule: it.annule || 0, annAvant: it.annAvant || 0 }));
   try { if (L.length) localStorage.setItem(invDraftKey(INVS.sess.ID), JSON.stringify({ t: Date.now(), L })); else localStorage.removeItem(invDraftKey(INVS.sess.ID)); } catch (e) {}
 }
 function invDraftLire(sid){ try { return JSON.parse(localStorage.getItem(invDraftKey(sid)) || 'null'); } catch (e) { return null; } }
@@ -5133,6 +5134,7 @@ function invItemsDe(s, lignes){
     const it = get(c.ref, l);
     if (!it.des && l.Designation) it.des = l.Designation;
     if (!c.nom) { it.base = true; it.rec = invRecompter(l); it.recTxt = l.Observation || ''; const pr = invPre(l); if (pr) it.pre = pr; return; }
+    if (invAnnule(l)) return;
     const q = rxNum(l.Quantite_Scannee), ab = rxNum(l.Quantite_Abimee);
     if (c.nom === nom) { it.moi = q; it.ab = ab; it.obs = /^Remplacé par recomptage/i.test(l.Observation || '') ? '' : (l.Observation || ''); it.moiRemplace = /^Remplacé par recomptage/i.test(l.Observation || ''); }
     else it.autres.push({ nom: c.nom, q, ab, remplace: /^Remplacé par recomptage/i.test(l.Observation || '') });
@@ -5172,7 +5174,7 @@ function invAppliquerBrouillon(){
   d.L.forEach(x => {
     const k = invK(x.ref); let it = INVS.items.find(y => y.k === k);
     if (!it) { it = { ref: x.ref, k, des: x.des, base: false, rec: false, moi: null, ab: 0, obs: '', autres: [], sync: 'ok' }; INVS.items.push(it); }
-    it.moi = x.moi; it.ab = x.ab; it.obs = x.obs; it.recFait = x.recFait; if (x.recFait) it.rec = false; it.sync = 'att'; n++;
+    it.moi = x.moi; it.ab = x.ab; it.obs = x.obs; it.recFait = x.recFait; it.annule = x.annule || 0; it.annAvant = x.annAvant || 0; if (x.recFait) it.rec = false; it.sync = 'att'; n++;
   });
   if (n) { showToast('♻️ ' + n + ' comptage(s) repris depuis le téléphone — envoi en cours'); INVS.items.filter(it => it.sync === 'att').forEach(invPlanifier); }
 }
@@ -5337,8 +5339,19 @@ function invModifier(i, moi, ab, obs){
 }
 function invPlanifier(it){ clearTimeout(it._t); it._t = setTimeout(() => invEnvoyer(it), 800); }
 function invEnvoyer(it){
-  if (!INVS || !rxFlux('RECEPTION_LIGNE') || it.moi == null) return Promise.resolve();
+  if (!INVS || !rxFlux('RECEPTION_LIGNE') || (it.moi == null && !it.annule)) return Promise.resolve();
   const s = INVS.sess, nom = invNom(), v = { moi: it.moi, ab: it.ab, obs: it.obs };
+  if (it.annule) {   // annulation : la ligne de l'équipe passe à 0 « Annulé » → ignorée partout (Scan et Achats)
+    const corpsA = { Cle: invCleMoi(s.ID, it.ref, nom), ID_Session: s.ID, Reference_Article: it.ref, Designation: it.des || '', Quantite_Scannee: 0, Quantite_Abimee: 0,
+      Fournisseur: invLib(s), N_Commande: INV.camp || s.Conteneur || '', Observation: 'Annulé par ' + nom + ' le ' + new Date().toLocaleString('fr-FR') + ' (avant : ' + rxFmt(it.annAvant || 0) + ')', Photo_B64: '', Photo_Nom: '' };
+    it.sync = 'env'; invMajSync();
+    invQueue = invQueue.then(() => rxPost('RECEPTION_LIGNE', corpsA)
+      .then(() => { if (it.moi == null) { it.annule = 0; it.sync = 'ok'; } else invPlanifier(it); })
+      .catch(() => { it.sync = 'err'; invRetry(); })
+      .finally(() => { if (INVS && INVS.sess === s) { invDraftSauver(); invMajSync(); const i = INVS.items.indexOf(it); if (i >= 0) invMajCarte(i); } })
+    ).then(() => new Promise(r => setTimeout(r, 120)));
+    return invQueue;
+  }
   const corps = (cle, q, ab, obs) => ({ Cle: cle, ID_Session: s.ID, Reference_Article: it.ref, Designation: it.des || '', Quantite_Scannee: q, Quantite_Abimee: ab,
     Fournisseur: invLib(s), N_Commande: INV.camp || s.Conteneur || '', Observation: obs, Photo_B64: '', Photo_Nom: '' });
   it.sync = 'env'; invMajSync();
@@ -5377,7 +5390,8 @@ function invSheetQte(i){
     + '<div class="rx-sh-chips wrap">' + INV_OBS.map(t => '<button data-t="' + rxEsc(t) + '">' + rxEsc(t) + '</button>').join('') + '</div>'
     + '<textarea id="invShObs" class="rx-sh-in" rows="2" maxlength="500" placeholder="ex. compté avec la réf. 010225, 2 barres au fond de la cour…">' + rxEsc(it.obs || '') + '</textarea>'
     + '<button class="rx-sh-ok" data-sh="ok">' + (deja ? '＋ Ajouter à mon compte' : '✓ Enregistrer') + '</button>'
-    + (deja ? '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="total">Remplacer mon compte</button></div>' : ''),
+    + (deja ? '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="total">Remplacer mon compte</button></div>'
+      + '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="annuler" style="color:#b91c1c;border-color:#fecaca">🗑 Annuler mon comptage (erreur d\'article)</button></div>' : ''),
     ov => {
       const q = ov.querySelector('#invShQ'), ab = ov.querySelector('#invShAb'), prev = ov.querySelector('#invShPrev'), ta = ov.querySelector('#invShObs');
       const obs = () => ta.value.trim().slice(0, 500);
@@ -5400,6 +5414,11 @@ function invSheetQte(i){
         const v = val(), a = rxNum(ab.value); if (a > v) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (!confirm('Remplacer ton compte (' + rxFmt(it.moi) + ') par ' + rxFmt(v) + ' ?')) return;
         invModifier(i, v, a, obs()); rxSheetFermer();
+      };
+      const an = ov.querySelector('[data-sh="annuler"]'); if (an) an.onclick = () => {
+        if (!confirm('Annuler ton comptage de « ' + (it.des || it.ref) + ' » (' + rxFmt(it.moi) + ') ?\n\nL\'article redevient « pas compté ». À utiliser si tu t\'es trompé d\'article.')) return;
+        it.annule = 1; it.annAvant = it.moi || 0; it.moi = null; it.ab = 0; it.obs = ''; it.recFait = false; it.sync = 'att';
+        invDraftSauver(); invMajCarte(i); invPlanifier(it); rxSheetFermer(); showToast('🗑 Comptage annulé : ' + (it.des || it.ref));
       };
       setTimeout(() => q.focus(), 60);
     });
