@@ -4910,6 +4910,7 @@ function invJumeaux(ref, des){
   const k = invK(ref); return (invJumIx.M.get(invNorm(des).replace(/[^a-z0-9]/g, '')) || []).filter(r => invK(r) !== k);
 }
 const invK = r => normRef(r);
+const INV_CODE_CHEF = '2026';   // code pour ouvrir une famille prise par une autre équipe
 const invCleBase = (sid, ref) => 'INV-' + sid + '-' + invK(ref);
 const invCleMoi = (sid, ref, nom) => invCleBase(sid, ref) + '~' + nom;
 function invCle(t){ const m = /^INV-(\d+)-(.+?)(?:~(.+))?$/.exec(String(t || '').trim()); return m ? { sid: +m[1], ref: m[2], nom: m[3] || '' } : null; }
@@ -5008,10 +5009,10 @@ function invRenderAccueil(){
   E.sort((a, b) => ordre(a) - ordre(b) || invLib(a.s).localeCompare(invLib(b.s)));
   h += '<div class="inv-card" style="padding-top:6px">' + E.map(({ s, e }) => {
     const st = choiceValue(s.Statut), pct = e.total ? Math.round(e.faits / e.total * 100) : 0;
-    const moi = nom && (e.noms.includes(nom) || (invMembres(nom).length === 1 && choiceValue(s.Magasinier) === nom));
+    const moi = nom && (e.noms.includes(nom) || (!e.noms.length && invMembres(nom)[0] === choiceValue(s.Magasinier)));
     let chip, btn, act;
     if (e.fait) { chip = '<span class="rx-chip ok">✓ terminée' + (choiceValue(s.Repris_Par) || choiceValue(s.Magasinier) ? ' · ' + rxEsc(choiceValue(s.Repris_Par) || choiceValue(s.Magasinier)) : '') + '</span>'; btn = e.rec ? 'Recompter' : 'Compléter'; act = e.rec ? 'rec' : 'comp'; }
-    else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms.map(invAff) : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : 'Rejoindre'; act = moi ? 'ouvrir' : 'rejoindre'; }
+    else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms.map(invAff) : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : '🔒 Prise'; act = moi ? 'ouvrir' : 'bloque'; }
     else { chip = '<span class="rx-chip att">libre</span>'; btn = 'Commencer'; act = 'prendre'; }
     return '<div class="inv-fam"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
       + '<div class="inv-fam-s">' + chip + (e.rec ? '<span class="rx-chip inv-chip-rec">⟳ ' + e.rec + ' à recompter</span>' : '') + '<span>' + e.faits + '/' + e.total + ' articles</span></div>'
@@ -5037,9 +5038,13 @@ function invBindAccueil(root){
     const b = e.target.closest('[data-invact]'); if (!b || b.disabled) return;
     const s = INV.fiches.find(x => String(x.ID) === b.dataset.sid); if (!s) return;
     const act = b.dataset.invact, nom = invNom();
-    if (act === 'rejoindre') {
+    if (act === 'bloque') {
+      // Famille prise par une autre équipe : bloquée. Débloquage seulement avec le code chef (Nicolas / Fabrice).
       const e2 = invEtatFiche(s), qui = e2.noms.length ? e2.noms.map(invAff).join(', ') : choiceValue(s.Magasinier);
-      if (!confirm((qui || 'Un collègue') + ' compte déjà cette famille.\n\nMettez-vous d\'accord sur qui fait quel endroit : si vous comptez tous les deux le même rayon, les quantités s\'additionnent et seront fausses.\n\nRejoindre ?')) return;
+      const c = prompt('🔒 Famille prise par ' + (qui || 'une autre équipe') + '.\n\nChoisis une autre famille.\nPour la débloquer, demande à Nicolas ou Fabrice de taper le code chef :');
+      if (c === null) return;
+      if (String(c).trim() !== INV_CODE_CHEF) { alert('Code incorrect : famille toujours bloquée.'); return; }
+      if (!confirm('Débloquée.\n\nAttention : si deux équipes comptent le même endroit, les quantités s\'additionnent et seront fausses. Mettez-vous d\'accord sur qui fait quoi.\n\nOuvrir la famille ?')) return;
     }
     if (act === 'comp' && !confirm('Cette famille est déjà terminée.\n\nL\'ouvrir seulement pour ajouter des articles trouvés après coup. Continuer ?')) return;
     if (act === 'prendre') {
