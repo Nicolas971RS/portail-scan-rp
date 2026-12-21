@@ -4961,7 +4961,7 @@ function invEntrer(){
   invRenderAccueil();
   invCharger();
   if (!catalogueLoaded) loadCatalogue();
-  clearInterval(invAutoT); invAutoT = setInterval(() => { if (!INVS && document.getElementById('view-inventaire').classList.contains('active')) invCharger(true); }, 60000);
+  clearInterval(invAutoT); invAutoT = setInterval(() => { if (!INVS && document.getElementById('view-inventaire').classList.contains('active')) invCharger(true); }, 180000);
 }
 function invSortir(){ clearInterval(invAutoT); invAutoT = null; }
 function invCharger(silencieux){
@@ -5186,7 +5186,7 @@ function invOuvrir(s, mode){
     INVS.items = invItemsDe(s, INV.lignes); invAppliquerBrouillon(); INVS.charge = true;
     showToast('📡 Hors connexion — comptage repris depuis le téléphone'); invRender();
   });
-  clearInterval(invAutresT); invAutresT = setInterval(invMajAutres, 90000);
+  clearInterval(invAutresT); invAutresT = setInterval(invMajAutres, 120000);
 }
 function invAppliquerBrouillon(){
   const d = invDraftLire(INVS.sess.ID); if (!d || !d.L) return;
@@ -5202,12 +5202,11 @@ function invAppliquerBrouillon(){
 function invMajAutres(){
   if (!INVS) return;
   const s = INVS.sess;
-  const ids = INV.fiches.length ? INV.fiches.map(x => x.ID) : [s.ID];
-  fetch(urlLignes(ids)).then(r => r.json()).then(d => {
+  // Seulement la famille ouverte (charger toutes les familles saturait les flux SharePoint) ;
+  // les comptages faits dans les autres familles viennent de INV.lignes (chargé à l'accueil)
+  fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
     if (!INVS || INVS.sess !== s) return;
-    const tout = Array.isArray(d) ? d : (d.value || []);
-    if (INV.fiches.length) { const set = new Set(ids.map(String)); INV.lignes = tout.filter(l => set.has(String(lineSessionId(l)))); }
-    const all = tout.filter(l => String(lineSessionId(l)) === String(s.ID));
+    const all = Array.isArray(d) ? d : (d.value || []);
     const frais = invItemsDe(s, all);
     frais.forEach(f => {
       const it = INVS.items.find(x => x.k === f.k);
