@@ -566,6 +566,11 @@ table.rx-apx{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
 .inv-noms{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .inv-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;text-align:center}
 .inv-kpi>div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px}.inv-kpi b{display:block;font-size:22px;color:var(--navy)}.inv-kpi small{font-size:11.5px;color:#64748b}
+.inv-tr-r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 4px;border-top:1px solid #e2e8f0;cursor:pointer}
+.inv-tr-r:active{background:#f1f5f9}
+.inv-tr-d{font-weight:600;font-size:14px;color:#0f172a}
+.inv-tr-s{font-size:12px;color:#64748b;margin-top:2px}
+.inv-fam.flash{background:#fef9c3;border-radius:8px;transition:background .3s}
 .inv-fam{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #e2e8f0}
 .inv-fam-l{min-width:0;flex:1}.inv-fam-t{font-weight:800;font-size:14.5px;color:#0f172a}
 .inv-fam-s{font-size:12px;color:#64748b;margin:2px 0 4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -5007,6 +5012,9 @@ function invRenderAccueil(){
   // Familles : à recompter, puis en cours, libres, terminées
   const ordre = x => x.e.rec ? 0 : x.e.fait ? 3 : choiceValue(x.s.Statut) === 'En cours de scan' ? 1 : 2;
   E.sort((a, b) => ordre(a) - ordre(b) || invLib(a.s).localeCompare(invLib(b.s)));
+  h += '<div class="inv-card"><div class="inv-sub" style="font-weight:700;color:#334155;margin-bottom:6px">🔎 Dans quelle famille est cet article ?</div>'
+    + '<input id="invTrouve" class="rx-q" type="search" autocomplete="off" placeholder="Réf., code-barres ou mots (ex. coude 100)" value="' + rxEsc(INV.trouve || '') + '" style="width:100%;box-sizing:border-box">'
+    + '<div id="invTrouveRes"></div></div>';
   h += '<div class="inv-card" style="padding-top:6px">' + E.map(({ s, e }) => {
     const st = choiceValue(s.Statut), pct = e.total ? Math.round(e.faits / e.total * 100) : 0;
     const moi = nom && (e.noms.includes(nom) || (!e.noms.length && invMembres(nom)[0] === choiceValue(s.Magasinier)));
@@ -5014,17 +5022,49 @@ function invRenderAccueil(){
     if (e.fait) { chip = '<span class="rx-chip ok">✓ terminée' + (choiceValue(s.Repris_Par) || choiceValue(s.Magasinier) ? ' · ' + rxEsc(choiceValue(s.Repris_Par) || choiceValue(s.Magasinier)) : '') + '</span>'; btn = e.rec ? 'Recompter' : 'Compléter'; act = e.rec ? 'rec' : 'comp'; }
     else if (st === 'En cours de scan' || e.noms.length) { chip = '<span class="rx-chip cours">🔄 ' + rxEsc((e.noms.length ? e.noms.map(invAff) : [choiceValue(s.Magasinier) || 'en cours']).join(', ')) + '</span>'; btn = moi ? 'Continuer' : '🔒 Prise'; act = moi ? 'ouvrir' : 'bloque'; }
     else { chip = '<span class="rx-chip att">libre</span>'; btn = 'Commencer'; act = 'prendre'; }
-    return '<div class="inv-fam"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
+    return '<div class="inv-fam" data-famid="' + s.ID + '"><div class="inv-fam-l"><div class="inv-fam-t">' + rxEsc(invLib(s)) + '</div>'
       + '<div class="inv-fam-s">' + chip + (e.rec ? '<span class="rx-chip inv-chip-rec">⟳ ' + e.rec + ' à recompter</span>' : '') + '<span>' + e.faits + '/' + e.total + ' articles</span></div>'
       + '<div class="rx-prog"><span style="width:' + pct + '%"></span></div></div>'
       + '<button class="inv-oeil" data-invvoir="' + s.ID + '" title="Voir les articles de la famille">👁</button>'
       + '<button class="rx-btn' + (act === 'comp' || act === 'rejoindre' ? ' alt' : '') + '" data-invact="' + act + '" data-sid="' + s.ID + '" ' + (nom ? '' : 'disabled') + '>' + (nom ? btn : 'Ton nom ↑') + '</button></div>';
   }).join('') + '</div>';
-  root.innerHTML = h; invBindAccueil(root);
+  const foc = document.activeElement && document.activeElement.id === 'invTrouve';
+  root.innerHTML = h; invBindAccueil(root); invTrouveRender();
+  if (foc) { const i = document.getElementById('invTrouve'); if (i) { i.focus(); const n = i.value.length; try { i.setSelectionRange(n, n); } catch (x) {} } }
+}
+// ── Recherche « dans quelle famille est cet article ? » (accueil) — pas de stock affiché (comptage à l'aveugle)
+function invTrouveListe(q){
+  q = String(q || '').trim(); if (!q) return [];
+  const base = INV.lignes.filter(l => { const c = invCle(l.Title); return c && !c.nom; });
+  const c0 = lookupCatalogue(q), k = invK(c0 ? c0.ref : q);
+  const exact = base.filter(l => invCle(l.Title).ref === k);
+  if (exact.length) return exact;
+  const mots = invNorm(q).split(/\s+/).filter(Boolean);
+  return base.filter(l => { const t = invNorm((l.Reference_Article || '') + ' ' + (l.Designation || '')); return mots.every(m => t.includes(m)); }).slice(0, 12);
+}
+function invTrouveRender(){
+  const box = document.getElementById('invTrouveRes'); if (!box) return;
+  const q = String(INV.trouve || '').trim();
+  if (!q) { box.innerHTML = ''; return; }
+  const R = invTrouveListe(q);
+  if (!R.length) { box.innerHTML = '<div class="inv-sub" style="padding:8px 2px">Aucun article de l\'inventaire ne correspond. S\'il est en rayon, compte-le depuis n\'importe quelle famille (recherche dans la famille).</div>'; return; }
+  box.innerHTML = R.map(l => {
+    const s = INV.fiches.find(x => String(x.ID) === String(lineSessionId(l))); if (!s) return '';
+    const e = invEtatFiche(s), c = invCle(l.Title);
+    const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && String(lineSessionId(x)) === String(s.ID) && rxNum(x.Quantite_Scannee) >= 0 && !/^Remplacé/.test(String(x.Observation || '')); });
+    const st = e.fait ? '✓ terminée' : (choiceValue(s.Statut) === 'En cours de scan' || e.noms.length) ? '🔄 ' + (e.noms.length ? e.noms.map(invAff).join(', ') : choiceValue(s.Magasinier) || 'en cours') : 'libre';
+    return '<div class="inv-tr-r" data-invtr="' + s.ID + '"><div><div class="inv-tr-d">' + rxEsc(l.Designation || l.Reference_Article || '') + '</div>'
+      + '<div class="inv-tr-s">' + rxEsc(l.Reference_Article || c.ref) + ' · ' + (compte ? '<b style="color:#15803d">déjà compté</b>' : 'pas encore compté') + '</div></div>'
+      + '<div style="text-align:right;min-width:40%"><div style="font-weight:700;font-size:13px;color:#1e3a8a">' + rxEsc(invLib(s)) + '</div><div class="inv-tr-s">' + rxEsc(st) + '</div></div></div>';
+  }).join('') + (R.length >= 12 ? '<div class="inv-sub" style="padding:6px 2px">Les 12 premiers — ajoute un mot pour préciser.</div>' : '');
 }
 function invBindAccueil(root){
   if (root._inv) return; root._inv = true;
+  root.addEventListener('input', e => { if (e.target.id === 'invTrouve') { INV.trouve = e.target.value; invTrouveRender(); } });
+  root.addEventListener('keydown', e => { if (e.target.id === 'invTrouve' && e.key === 'Enter') { e.preventDefault(); const r = root.querySelector('[data-invtr]'); if (r && root.querySelectorAll('[data-invtr]').length === 1) r.click(); } });
   root.addEventListener('click', e => {
+    const tr = e.target.closest('[data-invtr]');
+    if (tr) { const f = root.querySelector('[data-famid="' + tr.dataset.invtr + '"]'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 2200); } return; }
     const p = e.target.closest('[data-invnom]');
     if (p) {
       const n = p.dataset.invnom; let sel = invMembres(invNom());
