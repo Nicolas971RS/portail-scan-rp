@@ -5176,7 +5176,7 @@ function invOuvrir(s, mode){
   invRender();
   fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
     const all = Array.isArray(d) ? d : (d.value || []);
-    INVS.items = invItemsDe(s, all);
+    INVS.items = invItemsDe(s, all); INVS.ligF = all;
     // mémorise les lignes de la fiche pour l'accueil
     INV.lignes = INV.lignes.filter(l => String(lineSessionId(l)) !== String(s.ID)).concat(all.filter(l => String(lineSessionId(l)) === String(s.ID)));
     invAppliquerBrouillon(); INVS.charge = true; if (INVS.items.some(it => it.rec)) INVS.filtre = 'rec';
@@ -5207,7 +5207,7 @@ function invMajAutres(){
   fetch(urlLignes([s.ID])).then(r => r.json()).then(d => {
     if (!INVS || INVS.sess !== s) return;
     const all = Array.isArray(d) ? d : (d.value || []);
-    const frais = invItemsDe(s, all);
+    const frais = invItemsDe(s, all); INVS.ligF = all;
     frais.forEach(f => {
       const it = INVS.items.find(x => x.k === f.k);
       if (!it) { if (f.autres.length || f.base) INVS.items.push(Object.assign(f, { moi: null, ab: 0, obs: '' })); return; }
@@ -5216,13 +5216,38 @@ function invMajAutres(){
     invRenderHead(); invRenderLignes();
   }).catch(() => {});
 }
+// Remplace dans le cache de l'accueil les lignes d'une famille
+function invFusion(sid, lignesFiche){
+  INV.lignes = INV.lignes.filter(l => String(lineSessionId(l)) !== String(sid)).concat(lignesFiche || []);
+}
 function invFermer(){
   invDraftSauver(); clearInterval(invAutresT);
   invCamFermer();
   const ov = document.getElementById('invScreen'); if (ov) ov.style.display = 'none';
-  document.body.style.overflow = ''; INVS = null;
+  document.body.style.overflow = '';
+  // Retour immédiat : l'accueil se recalcule avec ce que le téléphone connaît déjà de la famille
+  // (dernières lignes chargées + comptages de l'équipe, même pas encore partis), sans attendre SharePoint.
+  const S = INVS, sid = S && S.sess && S.sess.ID;
+  if (S && sid != null) {
+    const nom = invNom(), M = new Map((S.ligF || []).map(l => [String(l.Title), l]));
+    S.items.forEach(it => {
+      if (it.moi == null && !it.annule) return;
+      const k = invCleMoi(sid, it.ref, nom);
+      M.set(k, Object.assign({}, M.get(k) || {}, { Title: k, Session_ScanId: sid, Reference_Article: it.ref, Designation: it.des || '',
+        Quantite_Scannee: it.moi == null ? 0 : it.moi, Quantite_Abimee: it.ab || 0, Observation: it.moi == null ? 'Annulé' : invObsEnv(it) }));
+    });
+    invFusion(sid, [...M.values()]);
+  }
+  INVS = null;
   if (typeof wakeOff === 'function') wakeOff();
-  invCharger();
+  invRenderAccueil();
+  // Puis mise à jour de cette seule famille en arrière-plan (le tout est rechargé toutes les 3 min)
+  if (sid != null) fetch(urlLignes([sid])).then(r => r.json()).then(d => {
+    const all = Array.isArray(d) ? d : (d.value || []);
+    if (S && S.items.some(it => it.sync !== 'ok')) return;   // envois encore en cours : on garde la version du téléphone
+    invFusion(sid, all); if (!INVS) invRenderAccueil();
+  }).catch(() => {});
+  if (!INV.charge) invCharger();
 }
 function invEtat(it){
   if (it.rec) return 'rec';
