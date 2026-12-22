@@ -5054,12 +5054,36 @@ function invTrouveListe(q){
   const mots = invNorm(q).split(/\s+/).filter(Boolean);
   return base.filter(l => { const t = invNorm((l.Reference_Article || '') + ' ' + (l.Designation || '')); return mots.every(m => t.includes(m)); }).slice(0, 12);
 }
+// Familles proposées pour un article hors liste : celle de l'équipe en cours + celle des références les plus proches (même début de réf.)
+function invFamSuggerees(ref){
+  const k = invK(ref), nom = invNom(), out = [];
+  const add = s => { if (s && !out.includes(s)) out.push(s); };
+  let best = 0; const cpt = new Map();
+  INV.lignes.forEach(l => { const c = invCle(l.Title); if (!c || c.nom) return; let n = 0; while (n < k.length && n < c.ref.length && k[n] === c.ref[n]) n++;
+    if (n < 3) return; const sid = String(lineSessionId(l)); if (n > best) { best = n; cpt.clear(); } if (n === best) cpt.set(sid, (cpt.get(sid) || 0) + 1); });
+  const proche = [...cpt.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (proche) add(INV.fiches.find(x => String(x.ID) === proche[0]));
+  if (nom) INV.fiches.forEach(s => { const e = invEtatFiche(s); if (!e.fait && (e.noms.includes(nom) || (!e.noms.length && invMembres(nom)[0] === choiceValue(s.Magasinier)))) add(s); });
+  return out.slice(0, 3);
+}
 function invTrouveRender(){
   const box = document.getElementById('invTrouveRes'); if (!box) return;
   const q = String(INV.trouve || '').trim();
   if (!q) { box.innerHTML = ''; return; }
   const R = invTrouveListe(q);
-  if (!R.length) { box.innerHTML = '<div class="inv-sub" style="padding:8px 2px">Aucun article de l\'inventaire ne correspond. S\'il est en rayon, compte-le depuis n\'importe quelle famille (recherche dans la famille).</div>'; return; }
+  if (!R.length) {
+    // Pas dans la liste d'inventaire (stock Image à 0 au départ) mais connu du catalogue → proposer de le compter « hors liste »
+    const c0 = lookupCatalogue(q);
+    if (c0) {
+      const F = invFamSuggerees(c0.ref);
+      box.innerHTML = '<div class="inv-tr-r" style="cursor:default;display:block"><div class="inv-tr-d">' + rxEsc(c0.designation || c0.ref) + '</div>'
+        + '<div class="inv-tr-s">' + rxEsc(c0.ref) + ' · <b style="color:#b45309">hors liste</b> (pas de stock dans Image au départ) — compte-le quand même :</div>'
+        + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + F.map(s => '<button class="rx-btn" style="padding:7px 10px;font-size:13px" data-invtrx="' + s.ID + '" data-invtrref="' + rxEsc(c0.ref) + '">Compter dans ' + rxEsc(invLib(s)) + ' ›</button>').join('')
+        + (F.length ? '' : '<span class="inv-sub">Ouvre la famille où tu es et scanne-le : il sera ajouté « hors liste ».</span>') + '</div></div>';
+      return;
+    }
+    box.innerHTML = '<div class="inv-sub" style="padding:8px 2px">Aucun article de l\'inventaire ni du catalogue ne correspond. Vérifie la référence.</div>'; return;
+  }
   box.innerHTML = R.map(l => {
     const s = INV.fiches.find(x => String(x.ID) === String(lineSessionId(l))); if (!s) return '';
     const e = invEtatFiche(s), c = invCle(l.Title);
@@ -5075,13 +5099,13 @@ function invBindAccueil(root){
   root.addEventListener('input', e => { if (e.target.id === 'invTrouve') { INV.trouve = e.target.value; invTrouveRender(); } });
   root.addEventListener('keydown', e => { if (e.target.id === 'invTrouve' && e.key === 'Enter') { e.preventDefault(); const r = root.querySelector('[data-invtr]'); if (r && root.querySelectorAll('[data-invtr]').length === 1) r.click(); } });
   root.addEventListener('click', e => {
-    const tr = e.target.closest('[data-invtr]');
+    const tr = e.target.closest('[data-invtr],[data-invtrx]');
     if (e.target.closest('[data-invtrcam]')) { invCamOuvrir(); return; }
     if (tr) {
-      const f = root.querySelector('[data-famid="' + tr.dataset.invtr + '"]'); if (!f) return;
+      const fid = tr.dataset.invtr || tr.dataset.invtrx, f = root.querySelector('[data-famid="' + fid + '"]'); if (!f) return;
       const b = f.querySelector('[data-invact]');
       if (!b || !invNom()) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 2200); if (!invNom()) showToast('Choisis d\'abord qui compte'); return; }
-      INV.ouvrirRef = { sid: String(tr.dataset.invtr), ref: tr.dataset.invtrref };   // ouvert dès que la famille est chargée
+      INV.ouvrirRef = { sid: String(fid), ref: tr.dataset.invtrref };   // ouvert dès que la famille est chargée
       b.click(); return;
     }
     const p = e.target.closest('[data-invnom]');
@@ -5201,6 +5225,7 @@ function invOuvrirRefAttente(){
   if (!o || !INVS || String(INVS.sess.ID) !== o.sid) return;
   const k = invK(o.ref), i = INVS.items.findIndex(it => it.k === k);
   if (i >= 0) setTimeout(() => { if (INVS) invSheetQte(i); }, 200);
+  else if (lookupCatalogue(o.ref)) setTimeout(() => { if (INVS) invAjouterCat(o.ref); }, 200);   // hors liste
 }
 function invAppliquerBrouillon(){
   const d = invDraftLire(INVS.sess.ID); if (!d || !d.L) return;
@@ -5560,7 +5585,7 @@ function invTrouverCode(code){
     INV.trouve = String(code || '').trim(); const inp = document.getElementById('invTrouve'); if (inp) inp.value = INV.trouve;
     invTrouveRender();
     const R = document.querySelectorAll('#invTrouveRes [data-invtr]');
-    if (R.length === 1) R[0].click(); else if (!R.length) showToast('Code inconnu : ' + code);
+    if (R.length === 1) R[0].click(); else if (!R.length && !document.querySelector('#invTrouveRes [data-invtrx]')) showToast('Code inconnu : ' + code);
     return;
   }
   const k = invK(code), i = INVS.items.findIndex(it => it.k === k);
