@@ -5460,12 +5460,18 @@ function invRetry(){
 window.addEventListener('online', () => { if (INVS) INVS.items.filter(it => it.sync !== 'ok').forEach(it => invEnvoyer(it)); });
 
 // ── Panneau de saisie de la quantité ──
+// Famille de l'article pour la fiche : sa famille d'inventaire (ou « hors liste »)
+function invFamTxt(it){
+  if (it.base) return '<b>' + rxEsc(invLib(INVS.sess)) + '</b>';
+  const f = invFamilleDe(it.ref);
+  return f ? '<b>' + rxEsc(invLib(f)) + '</b>' + (f !== INVS.sess ? ' <span style="color:#b45309">(compté depuis ' + rxEsc(invCodeFam(INVS.sess)) + ')</span>' : '') : '<b style="color:#b45309">hors liste</b> (compté dans ' + rxEsc(invCodeFam(INVS.sess)) + ')';
+}
 function invSheetQte(i){
   const it = INVS.items[i]; if (!it) return;
   const deja = it.moi != null && !it.rec;
   const autres = it.autres.length ? '<div class="inv-autres" style="margin:0 0 8px">👥 Déjà compté par ' + it.autres.map(a => rxEsc(invAff(a.nom)) + ' (' + rxFmt(a.q) + (a.fam ? ', compté dans ' + rxEsc(a.fam) : '') + ')').join(', ') + ' : compte seulement ce qui est à un autre endroit.</div>' : '';
   rxSheet(rxEsc(it.des || it.ref),
-    '<div class="rx-sh-sub">' + rxEsc(it.ref) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
+    '<div class="rx-sh-sub">' + rxEsc(it.ref) + ' · 📁 ' + invFamTxt(it) + (it.rec ? ' · <b style="color:#9a3412">⟳ recomptage demandé : compte TOUT ce qu\'il y a, partout</b>' : '') + '</div>' + autres
     + (it.pre && !deja && !it.rec ? '<div class="inv-pre" style="margin:0 0 8px">📝 Précompté : <b>' + rxFmt(it.pre.q) + '</b>' + (it.pre.obs ? ' — ' + rxEsc(it.pre.obs) : '') + ' · tape ce que tu trouves aujourd\'hui</div>' : '')
     + (invJumeaux(it.ref, it.des).length ? '<div class="inv-ailleurs" style="margin:0 0 8px">🔁 Même désignation que la réf. ' + invJumeaux(it.ref, it.des).map(rxEsc).join(', ') + '</div>' : '')
     + (deja ? '<div class="rx-sh-etat" style="grid-template-columns:1fr"><div>Ton compte actuel<b>' + rxFmt(it.moi) + '</b>' + (invHistTxt(it) ? '<span style="display:block;font-size:13px;color:#475569;margin-top:2px">= ' + invHistTxt(it) + '</span>' : '') + '</div></div>' : '')
