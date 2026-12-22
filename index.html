@@ -5024,7 +5024,8 @@ function invRenderAccueil(){
   const ordre = x => x.e.rec ? 0 : x.e.fait ? 3 : choiceValue(x.s.Statut) === 'En cours de scan' ? 1 : 2;
   E.sort((a, b) => ordre(a) - ordre(b) || invLib(a.s).localeCompare(invLib(b.s)));
   h += '<div class="inv-card"><div class="inv-sub" style="font-weight:700;color:#334155;margin-bottom:6px">🔎 Dans quelle famille est cet article ?</div>'
-    + '<input id="invTrouve" class="rx-q" type="search" autocomplete="off" placeholder="Réf., code-barres ou mots (ex. coude 100)" value="' + rxEsc(INV.trouve || '') + '" style="width:100%;box-sizing:border-box">'
+    + '<div style="display:flex;gap:8px"><input id="invTrouve" class="rx-q" type="search" autocomplete="off" placeholder="Réf., code-barres ou mots (ex. coude 100)" value="' + rxEsc(INV.trouve || '') + '" style="flex:1;min-width:0;box-sizing:border-box">'
+    + '<button class="rx-btn" data-invtrcam title="Scanner avec la caméra" style="flex:0 0 auto;padding:0 14px;font-size:20px">📷</button></div>'
     + '<div id="invTrouveRes"></div></div>';
   h += '<div class="inv-card" style="padding-top:6px">' + E.map(({ s, e }) => {
     const st = choiceValue(s.Statut), pct = e.total ? Math.round(e.faits / e.total * 100) : 0;
@@ -5064,9 +5065,9 @@ function invTrouveRender(){
     const e = invEtatFiche(s), c = invCle(l.Title);
     const compte = INV.lignes.some(x => { const y = invCle(x.Title); return y && y.nom && y.ref === c.ref && rxNum(x.Quantite_Scannee) >= 0 && !/^(Remplacé|Annulé)/.test(String(x.Observation || '')); });
     const st = e.fait ? '✓ terminée' : (choiceValue(s.Statut) === 'En cours de scan' || e.noms.length) ? '🔄 ' + (e.noms.length ? e.noms.map(invAff).join(', ') : choiceValue(s.Magasinier) || 'en cours') : 'libre';
-    return '<div class="inv-tr-r" data-invtr="' + s.ID + '"><div><div class="inv-tr-d">' + rxEsc(l.Designation || l.Reference_Article || '') + '</div>'
+    return '<div class="inv-tr-r" data-invtr="' + s.ID + '" data-invtrref="' + rxEsc(l.Reference_Article || c.ref) + '"><div><div class="inv-tr-d">' + rxEsc(l.Designation || l.Reference_Article || '') + '</div>'
       + '<div class="inv-tr-s">' + rxEsc(l.Reference_Article || c.ref) + ' · ' + (compte ? '<b style="color:#15803d">déjà compté</b>' : 'pas encore compté') + '</div></div>'
-      + '<div style="text-align:right;min-width:40%"><div style="font-weight:700;font-size:13px;color:#1e3a8a">' + rxEsc(invLib(s)) + '</div><div class="inv-tr-s">' + rxEsc(st) + '</div></div></div>';
+      + '<div style="text-align:right;min-width:40%"><div style="font-weight:700;font-size:13px;color:#1e3a8a">' + rxEsc(invLib(s)) + '</div><div class="inv-tr-s">' + rxEsc(st) + '</div><div style="font-size:12px;font-weight:700;color:#1d4ed8;margin-top:2px">Ouvrir ›</div></div></div>';
   }).join('') + (R.length >= 12 ? '<div class="inv-sub" style="padding:6px 2px">Les 12 premiers — ajoute un mot pour préciser.</div>' : '');
 }
 function invBindAccueil(root){
@@ -5075,7 +5076,14 @@ function invBindAccueil(root){
   root.addEventListener('keydown', e => { if (e.target.id === 'invTrouve' && e.key === 'Enter') { e.preventDefault(); const r = root.querySelector('[data-invtr]'); if (r && root.querySelectorAll('[data-invtr]').length === 1) r.click(); } });
   root.addEventListener('click', e => {
     const tr = e.target.closest('[data-invtr]');
-    if (tr) { const f = root.querySelector('[data-famid="' + tr.dataset.invtr + '"]'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 2200); } return; }
+    if (e.target.closest('[data-invtrcam]')) { invCamOuvrir(); return; }
+    if (tr) {
+      const f = root.querySelector('[data-famid="' + tr.dataset.invtr + '"]'); if (!f) return;
+      const b = f.querySelector('[data-invact]');
+      if (!b || !invNom()) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 2200); if (!invNom()) showToast('Choisis d\'abord qui compte'); return; }
+      INV.ouvrirRef = { sid: String(tr.dataset.invtr), ref: tr.dataset.invtrref };   // ouvert dès que la famille est chargée
+      b.click(); return;
+    }
     const p = e.target.closest('[data-invnom]');
     if (p) {
       const n = p.dataset.invnom; let sel = invMembres(invNom());
@@ -5181,12 +5189,18 @@ function invOuvrir(s, mode){
     INV.lignes = INV.lignes.filter(l => String(lineSessionId(l)) !== String(s.ID)).concat(all.filter(l => String(lineSessionId(l)) === String(s.ID)));
     invAppliquerBrouillon(); INVS.charge = true; if (INVS.items.some(it => it.rec)) INVS.filtre = 'rec';
     else if (INVS.filtre === 'autres' && !INVS.items.some(it => it.autres.length)) INVS.filtre = 'reste';
-    invRender();
+    invRender(); invOuvrirRefAttente();
   }).catch(() => {
     INVS.items = invItemsDe(s, INV.lignes); invAppliquerBrouillon(); INVS.charge = true;
-    showToast('📡 Hors connexion — comptage repris depuis le téléphone'); invRender();
+    showToast('📡 Hors connexion — comptage repris depuis le téléphone'); invRender(); invOuvrirRefAttente();
   });
   clearInterval(invAutresT); invAutresT = setInterval(invMajAutres, 120000);
+}
+function invOuvrirRefAttente(){
+  const o = INV.ouvrirRef; INV.ouvrirRef = null;
+  if (!o || !INVS || String(INVS.sess.ID) !== o.sid) return;
+  const k = invK(o.ref), i = INVS.items.findIndex(it => it.k === k);
+  if (i >= 0) setTimeout(() => { if (INVS) invSheetQte(i); }, 200);
 }
 function invAppliquerBrouillon(){
   const d = invDraftLire(INVS.sess.ID); if (!d || !d.L) return;
@@ -5542,7 +5556,13 @@ function invCamFermer(){
   if (invCamQr) { const q = invCamQr; invCamQr = null; q.stop().then(() => { try { q.clear(); } catch (e) {} }).catch(() => {}); }
 }
 function invTrouverCode(code){
-  if (!INVS) return;
+  if (!INVS) {   // depuis l'accueil : recherche de la famille, ouverture directe si un seul résultat
+    INV.trouve = String(code || '').trim(); const inp = document.getElementById('invTrouve'); if (inp) inp.value = INV.trouve;
+    invTrouveRender();
+    const R = document.querySelectorAll('#invTrouveRes [data-invtr]');
+    if (R.length === 1) R[0].click(); else if (!R.length) showToast('Code inconnu : ' + code);
+    return;
+  }
   const k = invK(code), i = INVS.items.findIndex(it => it.k === k);
   if (i >= 0) return invSheetQte(i);
   if (lookupCatalogue(code)) return invAjouterCat(code);
