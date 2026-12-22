@@ -5440,6 +5440,7 @@ function invSheetQte(i){
     + '<div class="rx-sh-chips wrap">' + INV_OBS.map(t => '<button data-t="' + rxEsc(t) + '">' + rxEsc(t) + '</button>').join('') + '</div>'
     + '<textarea id="invShObs" class="rx-sh-in" rows="2" maxlength="500" placeholder="ex. compté avec la réf. 010225, 2 barres au fond de la cour…">' + rxEsc(it.obs || '') + '</textarea>'
     + '<button class="rx-sh-ok" data-sh="ok">' + (deja ? '＋ Ajouter à mon compte' : '✓ Enregistrer') + '</button>'
+    + '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="encore" style="font-weight:700">＋ Enregistrer et compter encore cet article</button></div>'
     + (deja ? '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="total">Remplacer mon compte</button></div>'
       + '<div class="rx-sh-row"><button class="rx-sh-2" data-sh="annuler" style="color:#b91c1c;border-color:#fecaca">🗑 Annuler mon comptage (erreur d\'article)</button></div>' : ''),
     ov => {
@@ -5453,14 +5454,17 @@ function invSheetQte(i){
       q.addEventListener('input', maj); ab.addEventListener('input', maj);
       q.addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('[data-sh="ok"]').click(); });
       ov.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { q.value = rxFmt(val() + (+b.dataset.add)); maj(); q.focus(); });
-      ov.querySelector('[data-sh="ok"]').onclick = () => {
+      const valider = rester => {
         if (q.value.trim() === '') { q.focus(); showToast('Tape la quantité (0 si absent)'); return; }
         const v = val(), tot = deja ? it.moi + v : v, a = rxNum(ab.value);
         if (a > tot) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
         if (tot >= 10000 && !confirm('Quantité très élevée : ' + rxFmt(tot) + '. C\'est bien ça ?')) return;
         invModifier(i, tot, a, obs(), deja ? ((it.hist && it.hist.length ? it.hist : [it.moi]).concat(v)) : [v]); rxSheetFermer(); showToast('✓ ' + (it.des || it.ref) + ' : ' + rxFmt(tot) + (deja ? ' (' + invHistTxt(it) + ')' : ''));
+        if (rester) { setTimeout(() => { if (INVS && INVS.items[i] === it) invSheetQte(i); }, 250); return; }   // reste sur l'article pour ajouter une autre quantité
         const qi = document.getElementById('invQ'); if (qi && INVS.q) { INVS.q = ''; invRenderHead(); invRenderLignes(); }
       };
+      ov.querySelector('[data-sh="ok"]').onclick = () => valider(false);
+      ov.querySelector('[data-sh="encore"]').onclick = () => valider(true);
       const t = ov.querySelector('[data-sh="total"]'); if (t) t.onclick = () => {
         if (q.value.trim() === '') { showToast('Tape le nouveau total puis « Remplacer mon compte »'); q.focus(); return; }
         const v = val(), a = rxNum(ab.value); if (a > v) { ab.focus(); showToast('Les abîmés ne peuvent pas dépasser le compte'); return; }
