@@ -5446,7 +5446,7 @@ function invEnvoyer(it){
   it.sync = 'env'; invMajSync();
   invQueue = invQueue.then(() => rxPost('RECEPTION_LIGNE', corps(invCleMoi(s.ID, it.ref, nom), it.moi, it.ab, invObsEnv(it)))
     // Recomptage fait : on lève la demande sur la ligne de base
-    .then(() => it.recFait ? rxPost('RECEPTION_LIGNE', corps(invCleBase(s.ID, it.ref), 0, 0, 'Recompté par ' + nom + ' le ' + new Date().toLocaleDateString('fr-FR'))) : null)
+    .then(() => it.recFait ? rxPost('RECEPTION_LIGNE', corps(invCleBase(s.ID, it.ref), 0, 0, 'Recompté par ' + nom + ' le ' + new Date().toLocaleDateString('fr-FR') + (((/avant : ([^(]*)/.exec(it.recTxt || '') || [])[1] || '').trim() ? ' (avant : ' + ((/avant : ([^(]*)/.exec(it.recTxt || '') || [])[1] || '').trim() + ')' : ''))) : null)
     .then(() => { if (it.moi === v.moi && it.ab === v.ab && it.obs === v.obs && invHistTxt(it) === v.h) { it.sync = 'ok'; it.recFait = false; } else invPlanifier(it); })
     .catch(() => { it.sync = 'err'; invRetry(); })
     .finally(() => { if (INVS && INVS.sess === s) { invDraftSauver(); invMajSync(); const i = INVS.items.indexOf(it); if (i >= 0 && it.sync === 'ok') { const el = document.querySelector('#invList .rx-card[data-i="' + i + '"] .rx-pend'); if (el) invMajCarte(i); } } })
